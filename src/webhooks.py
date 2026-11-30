@@ -17,33 +17,16 @@ from typing import TYPE_CHECKING
 from soar_sdk.auth import create_oauth_callback_handler
 from soar_sdk.webhooks.models import WebhookRequest, WebhookResponse
 
-from .auth import AUTHORIZATION_URL_STATE_KEY, authorization_flow, oauth_token_client
+from .auth import authorization_flow, oauth_token_client
 
 if TYPE_CHECKING:
     from soar_sdk.app import App
 
 OAUTH_CALLBACK_ROUTE = "oauth/callback"
-OAUTH_START_ROUTE = "oauth/start"
 
 
 def register_webhooks(app: "App") -> None:
     app.enable_webhooks(default_requires_auth=False)
-
-    @app.webhook(OAUTH_START_ROUTE, allowed_methods=["GET"])
-    def oauth_start(request: WebhookRequest) -> WebhookResponse:
-        authorization_url = request.asset.auth_state.get_all().get(
-            AUTHORIZATION_URL_STATE_KEY
-        )
-        if not authorization_url:
-            return WebhookResponse.text_response(
-                "OAuth authorization URL is unavailable. Run test connectivity again.",
-                status_code=400,
-            )
-        return WebhookResponse(
-            status_code=302,
-            headers=[("Location", authorization_url)],
-            content="",
-        )
 
     oauth_callback = create_oauth_callback_handler(
         oauth_token_client,
@@ -89,12 +72,23 @@ def register_webhooks(app: "App") -> None:
                 app.get_webhook_url(OAUTH_CALLBACK_ROUTE),
             )
             pending = flow.client.get_pending_session()
-            if pending is not None:
-                flow.client.complete_session(
-                    pending.session_id,
-                    error=query.get("error"),
-                    error_description=query.get("error_description"),
+            states = request.query.get("state", [])
+            if (
+                pending is None
+                or not pending.state
+                or len(states) != 1
+                or not hmac.compare_digest(
+                    pending.state.encode("utf-8"), states[0].encode("utf-8")
                 )
+            ):
+                return WebhookResponse.text_response(
+                    "ERROR: Invalid OAuth state", status_code=400
+                )
+            flow.client.complete_session(
+                pending.session_id,
+                error=query["error"],
+                error_description=query.get("error_description"),
+            )
             error_text = query["error"]
             if query.get("error_description"):
                 error_text += f" Details: {query['error_description']}"
