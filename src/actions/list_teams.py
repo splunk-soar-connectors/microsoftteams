@@ -22,7 +22,7 @@ from ..asset import Asset
 
 
 class WritebackconfigurationOutput(ActionOutput):
-    isEnabled: str | None
+    isEnabled: bool | None
     onPremisesGroupType: str | None
 
 
@@ -47,8 +47,8 @@ class ListTeamsOutput(ActionOutput):
     description: str | None = OutputField(example_values=["TeamOne"])
     expirationDateTime: str | None
     groupTypes: list[str] | None = OutputField(example_values=["Unified"])
-    isAssignableToRole: str | None
-    isManagementRestricted: str | None
+    isAssignableToRole: bool | None
+    isManagementRestricted: bool | None
     mail: str | None = OutputField(
         cef_types=["email"], example_values=["test@test.com"]
     )
@@ -61,7 +61,7 @@ class ListTeamsOutput(ActionOutput):
     onPremisesNetBiosName: str | None
     onPremisesSamAccountName: str | None
     onPremisesSecurityIdentifier: str | None
-    onPremisesSyncEnabled: str | None
+    onPremisesSyncEnabled: bool | None
     preferredDataLocation: str | None
     preferredLanguage: str | None
     proxyAddresses: list[str] | None = OutputField(

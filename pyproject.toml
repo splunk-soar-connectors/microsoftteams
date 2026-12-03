@@ -11,6 +11,10 @@ dependencies = [
     "splunk-soar-sdk==7.1.2",
 ]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests/mocked", "tests/unit"]
+
 [tool.soar.app]
 main_module = "src.app:app"
 

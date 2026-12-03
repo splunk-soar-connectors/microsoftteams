@@ -64,6 +64,7 @@ from .list_users import (
     ListUsersSummary,
     list_users,
 )
+from .make_request import make_request
 from .send_channel_message import SendChannelMessageOutput, send_channel_message
 from .send_chat_message import (
     SendChatMessageOutput,
@@ -82,6 +83,7 @@ if TYPE_CHECKING:
 
 def register_actions(app: "App") -> "App":
     """Register the ordinary actions and their published metadata."""
+    app.make_request()(make_request)
     app.register_action(
         action=make_admin_consent_action(lambda: app.get_webhook_url("oauth/callback")),
         name="get admin consent",

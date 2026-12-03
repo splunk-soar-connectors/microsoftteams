@@ -52,7 +52,7 @@ class ListChannelsOutput(ActionOutput):
         cef_types=["ms teams channel id"],
         example_values=["78f4a378-e7d3-49c8-a8a7-645b886752d9"],
     )
-    isFavoriteByDefault: str | None
+    isFavoriteByDefault: bool | None
     membershipType: str | None = OutputField(example_values=["standard"])
     webUrl: str | None
 

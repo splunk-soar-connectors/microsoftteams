@@ -190,16 +190,8 @@ class CreateMeetingOutput(ActionOutput):
     end: EndOutput | None
     hasAttachments: bool | None
     hideAttendees: float | None = OutputField(example_values=[False])
-    iCalUId: str | None = OutputField(
-        example_values=[
-            "040000008200E00074C5B7101A82E00800000000A3FE23FB3656D80100000000000000001000000045D024D0A24F814DA4CBB362A95DD153"
-        ]
-    )
-    id: str | None = OutputField(
-        example_values=[
-            "AQMkAGYxNGJmOWQyLTlhMjctNGRiOS1iODU0LTA1ZWE3ZmQ3NDU3MQBGAAADeDDJKaEf4EihMWU6SZgKbAcA07XhOkNngkCkqoNfY_k-jQAAAgENAAAA07XhOkNngkCkqoNfY_k-jQAFHbOt_AAAAA=="
-        ]
-    )
+    iCalUId: str | None = OutputField(example_values=["sample-calendar-event-ical-uid"])
+    id: str | None = OutputField(example_values=["sample-calendar-event-id"])
     importance: str | None = OutputField(example_values=["normal"])
     isAllDay: bool | None
     isCancelled: bool | None
