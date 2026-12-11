@@ -4,198 +4,9 @@ Publisher: Splunk <br>
 Connector Version: 3.1.8 <br>
 Product Vendor: Microsoft <br>
 Product Name: Teams <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app integrates with Microsoft Teams to support various generic and investigative actions
-
-## Playbook Backward Compatibility
-
-- With version 3.0.0 of the connector, the 'send message' action has been renamed to 'send channel message'. Please update any existing playbooks by modifying the action name accordingly.
-
-## Note
-
-- For an admin user, you can run the test connectivity directly.
-- For a non-admin user, you need to get the admin consent first. This can be done by running the
-  action **get_admin_consent** by an admin user.
-- Messages and reactions in Microsoft Teams will appear to come from the human user who configured the Microsoft Entra ID app. To avoid this, create a new Active Directory user to serve as the "bot", and use it to configure the app.
-- In previous versions of the connector, it was possible to use an Azure Bot identity to configure the connector, instead of an AD user. This is no longer supported, as Microsoft has deprecated the underlying API. This also means that the "ask question" action is no longer supported for new deployments.
-- As a substitute for the "ask question" action, you can use an [External prompt block](https://help.splunk.com/en/splunk-soar/soar-on-premises/build-playbooks/7.1.0/use-the-playbook-editor-to-create-and-view-playbooks-to-automate-analyst-workflows/require-user-input-using-the-prompt-block-in-your-splunk-soar-on-premises-playbook#ariaid-title3) with one of the following actions:
-  - `send channel message`
-  - `send chat message`
-  - `send direct message`
-  - The `send email` action, from your preferred email connector. For the email recipient, use the email address that is automatically assigned to your Microsoft Teams channel (see [Microsoft docs](https://support.microsoft.com/en-us/office/send-an-email-to-a-channel-in-microsoft-teams-d91db004-d9d7-4a47-82e6-fb1b16dfd51e))
-
-## Authentication
-
-This connector requires creating an app in the Microsoft Entra ID.
-
-- Navigate to the <https://portal.azure.com> in a browser and log in with a Microsoft account
-
-- Select **Microsoft Entra ID** from the left side menu
-
-- From the left panel, select **App Registrations**
-
-- At the top of the middle section, select **New registration**
-
-- On the next page, give a name to your application and click **Register**
-
-- Once the app is created, the below steps needs to be performed on the next page:
-
-  - Under **Certificates & secrets** , select **New client secret** . Note this key somewhere
-    secure, as it cannot be retrieved after closing the window.
-
-  - Under **Authentication** , select **Add a platform** . In the **Add a platform** window,
-    select **Web** . The **Redirect URLs** should be filled right here. We will get \*\*Redirect
-
-    URLs\*\* from the Splunk SOAR asset that we will create below in the section titled "Configure the
-    Microsoft Teams Splunk SOAR app asset".
-
-  - Under **API Permissions** , the following minimum **Delegated Permissions** from **Microsoft Graph**
-    needs to be added:
-
-    | Permission | Action | Description | Admin Consent Required
-    | :--------------- | :-------- | :------------ | :------------------- |
-    | offline_access | test connectivity | Allows the app to read and update user data, even when they are not currently using the app. This permission is required to generate the refresh_token, if offline_access is not provided then Test connectivity action will fail and no other action will work. | No
-    | User.ReadBasic.All | list users, get admin consent and test connectivity | Allows the app to read a basic set of profile properties of other users in your organization on behalf of the signed-in user. This includes display name, first and last name, email address, open extensions and photo. Also allows the app to read the full profile of the signed-in user | No
-    | OnlineMeetings.ReadWrite | create meeting | Allows an app to create, read online meetings on behalf of the signed-in user. | No
-    | Calendars.ReadWrite | create meeting (while add_calendar_event parameter is set to True) | Allows the app to create, read, update, and delete events in user calendars. | No
-    | Channel.ReadBasic.All | list channels | Read channel names and channel descriptions, on behalf of the signed-in user. | No
-    | ChannelMessage.Send | send channel message | Allows an app to send channel messages in Microsoft Teams, on behalf of the signed-in user. | No
-    | Chat.Read, Chat.ReadWrite | get chat message | Read single message or message reply in chat, on behalf of the signed-in user. | No
-    | ChatMessage.Send | send chat message | Allows an app to send new chat message in specified chat in Microsoft Teams, on behalf of the signed-in user. | No
-    | GroupMember.Read.All | list groups, list teams | Allows the app to list groups, read basic group properties and read membership of all groups the signed-in user has access to. | Yes
-    | Chat.ReadWrite | read and send chat messages | Allows the app to read and send messages in chats on behalf of the signed-in user. | No |
-
-    After making these changes, click **Add permissions** at the bottom of the screen, then
-    click **Grant admin consent for \<tenant_name>**.
-
-## Method to revoke permission
-
-- For revoking the permissions, please refer [this](https://learn.microsoft.com/en-gb/azure/active-directory/manage-apps/manage-application-permissions?pivots=ms-graph) documentation.
-
-- After removing the permissions from the Azure app, it might still be visible in the state file as those permissions aren’t fully revoked.
-
-- To verify the permissions are revoked or not, follow the below steps:
-
-  - Navigate to the https://portal.azure.com in a browser and log in with a Microsoft account
-
-  - Select **Microsoft Entra ID** from the left side menu
-
-  - From the left panel, select **Enterprise applications**
-
-  - Select the application used in the asset
-
-  - From the left hand side select **Permissions**
-
-  - In the **Permissions** page go to **user consent**
-
-  - If any extra permissions are present in the user consent, then it should be removed.
-
-  - To remove the permissions visible in the **user consent** please refer [this](https://learn.microsoft.com/en-gb/azure/active-directory/manage-apps/manage-application-permissions?pivots=ms-graph) documentation.
-
-    Note: Following the given steps will remove consent for all the permissions
-
-## State file permissions
-
-Please check the permissions for the state file as mentioned below.
-
-#### State file path
-
-- For unprivileged instance:
-  /\<PHANTOM_HOME_DIRECTORY>/local_data/app_states/\<appid>/\<asset_id>\_state.json
-
-#### State file permissions
-
-- File rights: rw-rw-r-- (664) (The phantom user should have read and write access for the state
-  file)
-- File owner: Appropriate phantom user
-
-## Configure the Microsoft Teams Splunk SOAR app asset
-
-When creating an asset for the **Microsoft Teams** app, place the **Application Id** of the app in
-the **Client ID** field and place the password generated during the app creation process in the
-**Client Secret** field. Then, after filling out the **Tenant ID** field, click **SAVE** . Both the
-Application/Client ID and the Tenant ID can be found in the **Overview** tab on your app's Azure
-page.
-
-The **Scope** configuration parameter's default value is the minimum required scopes. You can add/delete scopes as needed. The scopes added in this parameter should be consistent with those used to create the application on the Azure portal
-
-After saving, a new field will appear in the **Asset Settings** tab. Take the URL found in the
-**POST incoming for Microsoft Teams to this location** field and place it in the **Redirect URLs**
-field mentioned in a previous step. To this URL, add **/result** . After doing so the URL should
-look something like:
-
-https://\<splunk_soar_host>/rest/handler/microsoftteams_6ba1906f-5899-44df-bb65-1bee4df8ca3c/\<asset_name>/result
-
-Once again, click Save at the bottom of the screen.
-
-Additionally, updating the Base URL in the Company Settings is also required. Navigate to
-**Administration > Company Settings > Info** to configure the Base URL For Splunk SOAR Appliance.
-Then, select **Save Changes.**
-
-## Method to run get admin consent
-
-Run **get_admin_consent** action. It will display an URL in spawn.logs file. Navigate to this URL in a separate browser
-tab. This new tab will redirect to a Microsoft login page. Log in to a Microsoft account with
-administrator privileges. After logging in, review the requested permissions listed, then click
-**Accept** . Finally, close that tab. Action should show a success message.
-
-**Note:** To user can get the URL while running the **get_admin_consent** action via following ways:
-
-1. User can find the URL in 'spawn.log' file. Search for the line starting with "Please hit the mentioned URL in another tab of browser to authorize the user and provide the admin consent". It should contain the URL.
-
-1. If not via spawn.log, user can also manually generate the URL and navigate to the URL in a separate browser tab. The URL format is:
-   **https://\<splunk_soar_host>/rest/handler/microsoftteams_6ba1906f-5899-44df-bb65-1bee4df8ca3c/\<asset_name>/admin_consent?asset_id=\<asset_id>**
-
-   User needs to replace splunk_soar_host, asset_name and asset_id with it's corrosponding values in the above mentioned URL.
-
-   **Steps to fetch splunk_soar_host, asset_id and asset_name**
-
-   - Open the asset on which the action is executed.
-
-   - URL for the asset will be in the following format:
-
-     **https://\<splunk_soar_host>/apps/\<app_id>/asset/\<asset_id>/**
-
-   - For example, the splunk_soar_host, app_id and asset_id as highlighted below.
-
-     - After replacing splunk_soar_host, asset_id and asset_name with it's corresponding values the redirect URL would be,
-
-       **https://splunk_soar_test/rest/handler/microsoftteams_6ba1906f-5899-44df-bb65-1bee4df8ca3c/microsoft_teams/admin_consent?asset_id=6**
-
-   [![](img/microsoftteams_asset.png)](img/microsoftteams_asset.png)
-
-## Method to run test connectivity
-
-After setting up the asset and user, click the **TEST CONNECTIVITY** button. A window should pop up
-and display a URL. Navigate to this URL in a separate browser tab. This new tab will redirect to a
-Microsoft login page. Log in to a Microsoft account. After logging in, review the requested
-permissions listed, then click **Accept** . Finally, close that tab. The test connectivity window
-should show a success message.
-
-If test connectivity has already succeeded for the current asset configuration, running it again
-should complete successfully without requiring the authorization steps again.
-
-The app should now be ready to be used.
-
-## Important points to be considered for 'Create Meeting' action
-
-- The **timezone** configuration parameter will only be used for **Create Meeting** action, when
-  the user wants to provide **start_time** and **end_time** of the meeting.
-- The **timezone** parameter can be configured using the timezone of the microsoft teams calender.
-  If not provided, by default the **UTC** timezone will be considered for scheduling the meetings.
-- In case of add_calendar_event = true, if the user wants to provide schedule time for the
-  meeting, **start_time** and **end_time** both the parameters are required.
-
-## Port Information
-
-The app uses HTTP/HTTPS protocol for communicating with the Microsoft Teams Server. Below are the
-default ports used by Splunk SOAR.
-
-| Service Name | Transport Protocol | Port |
-|--------------|--------------------|------|
-| http | tcp | 80 |
-| https | tcp | 443 |
 
 ### Configuration variables
 
@@ -211,7 +22,8 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 
 ### Supported Actions
 
-[test connectivity](#action-test-connectivity) - Validate the asset configuration for connectivity using supplied configuration <br>
+[test connectivity](#action-test-connectivity) - test connectivity <br>
+[make request](#action-make-request) - Call a Microsoft Graph endpoint with the configured Teams asset auth. <br>
 [get admin consent](#action-get-admin-consent) - Get the admin consent for a non-admin user <br>
 [list users](#action-list-users) - List all users <br>
 [send channel message](#action-send-channel-message) - Send a message to a channel of a group <br>
@@ -229,12 +41,12 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 
 ## action: 'test connectivity'
 
-Validate the asset configuration for connectivity using supplied configuration
+test connectivity
 
 Type: **test** <br>
 Read only: **True**
 
-You first need admin consent if you're a non-admin user.
+Basic test for app.
 
 #### Action Parameters
 
@@ -242,7 +54,51 @@ No parameters are required for this action
 
 #### Action Output
 
-No Output
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'make request'
+
+Call a Microsoft Graph endpoint with the configured Teams asset auth.
+
+Type: **generic** <br>
+Read only: **False**
+
+'make request' action for the app. Used to handle arbitrary HTTP requests with the app's asset
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**http_method** | required | The HTTP method to use for the request. | string | |
+**endpoint** | required | Microsoft Graph path starting with /v1.0/ or /beta/. | string | |
+**headers** | optional | The headers to send with the request (JSON object). An example is {'Content-Type': 'application/json'} | string | |
+**query_parameters** | optional | Parameters to append to the URL (JSON object or query string). An example is ?key=value&key2=value2 | string | |
+**body** | optional | The body to send with the request (JSON object). An example is {'key': 'value', 'key2': 'value2'} | string | |
+**timeout** | optional | The timeout for the request in seconds. | numeric | |
+**verify_ssl** | optional | Whether to verify the SSL certificate. Default is True. | boolean | |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.http_method | string | | |
+action_result.parameter.endpoint | string | | |
+action_result.parameter.headers | string | | |
+action_result.parameter.query_parameters | string | | |
+action_result.parameter.body | string | | |
+action_result.parameter.timeout | numeric | | |
+action_result.parameter.verify_ssl | boolean | | |
+action_result.data.\*.status_code | numeric | | 200 404 500 |
+action_result.data.\*.response_body | string | | {"key": "value"} |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'get admin consent'
 
@@ -261,10 +117,8 @@ No parameters are required for this action
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.data | string | | |
-action_result.summary | string | | |
-action_result.message | string | | Admin consent Received |
+action_result.status | string | | success failure |
+action_result.message | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -283,7 +137,12 @@ No parameters are required for this action
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.data.\*.id | string | | a1a6d0a2-b0f6-46c1-b49e-98a9ddabac09 |
+action_result.data.\*.givenName | string | `user name` | User |
+action_result.data.\*.surname | string | | User |
+action_result.data.\*.mail | string | `email` | test.user@abc.com |
 action_result.data.\*.accountEnabled | boolean | | True False |
 action_result.data.\*.assignedLicenses.\*.disabledPlans | string | | |
 action_result.data.\*.assignedLicenses.\*.skuId | string | | 6fd2c87f-b296-42f0-b197-1e91e994b900 |
@@ -291,7 +150,7 @@ action_result.data.\*.assignedPlans.\*.assignedDateTime | string | | 2018-01-24T
 action_result.data.\*.assignedPlans.\*.capabilityStatus | string | | Enabled |
 action_result.data.\*.assignedPlans.\*.service | string | | exchange |
 action_result.data.\*.assignedPlans.\*.servicePlanId | string | | efb87545-963c-4e0d-99df-69c6916d9eb0 |
-action_result.data.\*.businessPhones | string | | 22211156 |
+action_result.data.\*.businessPhones.\* | string | | 22211156 |
 action_result.data.\*.city | string | | |
 action_result.data.\*.companyName | string | | |
 action_result.data.\*.country | string | | US |
@@ -300,12 +159,9 @@ action_result.data.\*.department | string | | |
 action_result.data.\*.deviceKeys | string | | |
 action_result.data.\*.displayName | string | `user name` | Test User |
 action_result.data.\*.employeeId | string | | |
-action_result.data.\*.givenName | string | `user name` | User |
-action_result.data.\*.id | string | | a1a6d0a2-b0f6-46c1-b49e-98a9ddabac09 |
 action_result.data.\*.imAddresses | string | `email` | test@abc.com |
 action_result.data.\*.jobTitle | string | | |
 action_result.data.\*.legalAgeGroupClassification | string | | |
-action_result.data.\*.mail | string | `email` | test.user@abc.com |
 action_result.data.\*.mailNickname | string | `user name` | User |
 action_result.data.\*.mobilePhone | string | | |
 action_result.data.\*.officeLocation | string | | |
@@ -331,12 +187,10 @@ action_result.data.\*.refreshTokensValidFromDateTime | string | | 2018-01-24T11:
 action_result.data.\*.showInAddressList | string | | |
 action_result.data.\*.state | string | | |
 action_result.data.\*.streetAddress | string | | |
-action_result.data.\*.surname | string | | User |
 action_result.data.\*.usageLocation | string | | US |
 action_result.data.\*.userPrincipalName | string | `email` | test.user@abc.com |
 action_result.data.\*.userType | string | | Member |
-action_result.summary.total_users | numeric | | 5 |
-action_result.message | string | | Total users: 5 |
+action_result.summary.total_users | numeric | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -359,11 +213,13 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.channel_id | string | `ms teams channel id` | 10:2daiuhf4c29f6d7041eca70b67979r245437@thread.v2 |
-action_result.parameter.group_id | string | `ms teams group id` | caf444a0-0e0e-426b-98ea-db67ff6b0b25 |
-action_result.parameter.message | string | | This is a test message |
-action_result.data.\*.@odata.context | string | `url` | https://test.link.com/beta/$metadata#chatThreads/$entity |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.group_id | string | `ms teams group id` | |
+action_result.parameter.channel_id | string | `ms teams channel id` | |
+action_result.parameter.message | string | | |
+action_result.data.\*.id | string | | 1517826451101 |
+action_result.data.\*.odata.type | string | | #microsoft.graph.teamworkUserIdentity |
 action_result.data.\*.body.content | string | | test message |
 action_result.data.\*.body.contentType | string | | text |
 action_result.data.\*.createdDateTime | string | | 2021-03-12T06:02:01.352Z |
@@ -375,7 +231,8 @@ action_result.data.\*.from.device | string | | |
 action_result.data.\*.from.user.displayName | string | | Test User |
 action_result.data.\*.from.user.id | string | | hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f |
 action_result.data.\*.from.user.userIdentityType | string | | aadUser |
-action_result.data.\*.id | string | | 1517826451101 |
+action_result.data.\*.from.user.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a827792970f4f0 |
+action_result.data.\*.from.user.odata.type | string | | #microsoft.graph.teamworkUserIdentity |
 action_result.data.\*.importance | string | | normal |
 action_result.data.\*.lastEditedDateTime | string | | |
 action_result.data.\*.lastModifiedDateTime | string | | 2021-03-12T06:02:01.352Z |
@@ -383,8 +240,6 @@ action_result.data.\*.locale | string | | |
 action_result.data.\*.messageType | string | | message |
 action_result.data.\*.policyViolation | string | | |
 action_result.data.\*.replyToId | string | | |
-action_result.data.\*.from.user.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a827792970f4f0 |
-action_result.data.\*.from.user.@odata.type | string | | #microsoft.graph.teamworkUserIdentity |
 action_result.data.\*.chatId | string | | |
 action_result.data.\*.eventDetail | string | | |
 action_result.data.\*.channelIdentity.teamId | string | | hfyr6hdhyr6s-d42a-452b-9155-379764077e25 |
@@ -392,8 +247,6 @@ action_result.data.\*.channelIdentity.channelId | string | | 19:391631e7f5984005
 action_result.data.\*.subject | string | | |
 action_result.data.\*.summary | string | | |
 action_result.data.\*.webUrl | string | | |
-action_result.summary | string | | |
-action_result.message | string | | Message sent |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -417,15 +270,14 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.group_id | string | `ms teams group id` | caf444a0-0e0e-426b-98ea-db67ff6b0b25 |
-action_result.parameter.channel_id | string | `ms teams channel id` | 10:2daiuhf4c29f6d7041eca70b67979r245437@thread.v2 |
-action_result.parameter.message | string | | What is your favorite color? |
-action_result.parameter.choices | string | | Red,Green,Blue |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.group_id | string | `ms teams group id` | |
+action_result.parameter.channel_id | string | `ms teams channel id` | |
+action_result.parameter.message | string | | |
+action_result.parameter.choices | string | | |
 action_result.data.\*.answer | string | | Green |
 action_result.data.\*.answered_by | string | | John Smith |
-action_result.summary | string | | |
-action_result.message | string | | Message sent |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -447,17 +299,18 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.user | string | | |
 action_result.parameter.chat_type | string | | |
 action_result.data.\*.id | string | `ms teams chat id` | |
 action_result.data.\*.topic | string | | |
 action_result.data.\*.createdDateTime | string | | |
-action_result.data.\*.lastUpdatedDateTime | string | | |
 action_result.data.\*.chatType | string | | |
+action_result.data.\*.lastUpdatedDateTime | string | | |
 action_result.data.\*.webUrl | string | `url` | |
 action_result.data.\*.tenantId | string | | |
-action_result.data.\*.viewpoint.isHidden | boolean | | |
+action_result.data.\*.viewpoint.isHidden | boolean | | True False |
 action_result.data.\*.viewpoint.lastMessageReadDateTime | string | | |
 action_result.data.\*.onlineMeetingInfo.joinWebUrl | string | `url` | |
 action_result.data.\*.onlineMeetingInfo.conferenceId | string | | |
@@ -467,9 +320,8 @@ action_result.data.\*.onlineMeetingInfo.quickDial | string | | |
 action_result.data.\*.onlineMeetingInfo.tollFreeNumbers | string | | |
 action_result.data.\*.onlineMeetingInfo.tollNumber | string | | |
 action_result.summary.total_chats | numeric | | |
-action_result.message | string | | |
-summary.total_objects | numeric | | |
-summary.total_objects_successful | numeric | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'send direct message'
 
@@ -489,7 +341,8 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.user_id | string | `ms teams user id` | |
 action_result.parameter.message | string | | |
 action_result.data.\*.id | string | `ms teams message id` | |
@@ -519,10 +372,8 @@ action_result.data.\*.attachments.\*.teamsAppId | string | | |
 action_result.data.\*.attachments.\*.thumbnailUrl | string | `url` | |
 action_result.data.\*.channelIdentity.channelId | string | `ms teams channel id` | |
 action_result.data.\*.channelIdentity.teamId | string | `ms teams team id` | |
-action_result.summary | string | | |
-action_result.message | string | | |
-summary.total_objects | numeric | | |
-summary.total_objects_successful | numeric | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'send chat message'
 
@@ -542,7 +393,8 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.chat_id | string | `ms teams chat id` | |
 action_result.parameter.message | string | | |
 action_result.data.\*.id | string | `ms teams message id` | |
@@ -572,10 +424,8 @@ action_result.data.\*.attachments.\*.teamsAppId | string | | |
 action_result.data.\*.attachments.\*.thumbnailUrl | string | `url` | |
 action_result.data.\*.channelIdentity.channelId | string | `ms teams channel id` | |
 action_result.data.\*.channelIdentity.teamId | string | `ms teams team id` | |
-action_result.summary | string | | |
-action_result.message | string | | |
-summary.total_objects | numeric | | |
-summary.total_objects_successful | numeric | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'list channels'
 
@@ -594,8 +444,9 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.group_id | string | `ms teams group id` | caf444a0-0e0e-426b-98ea-db67ff6b0b25 |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.group_id | string | `ms teams group id` | |
 action_result.data.\*.description | string | | Test team |
 action_result.data.\*.displayName | string | | General |
 action_result.data.\*.email | string | | |
@@ -603,11 +454,10 @@ action_result.data.\*.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a82779297
 action_result.data.\*.isArchived | boolean | | True False |
 action_result.data.\*.createdDateTime | string | | 2020-07-13T12:39:21.573Z |
 action_result.data.\*.id | string | `ms teams channel id` | 78f4a378-e7d3-49c8-a8a7-645b886752d9 |
-action_result.data.\*.isFavoriteByDefault | string | | |
+action_result.data.\*.isFavoriteByDefault | boolean | | True False |
 action_result.data.\*.membershipType | string | | standard |
 action_result.data.\*.webUrl | string | | |
-action_result.summary.total_channels | numeric | | 1 |
-action_result.message | string | | Total channels: 3 |
+action_result.summary.total_channels | numeric | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -626,17 +476,19 @@ No parameters are required for this action
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.data.\*.classification | string | | classification |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.data.\*.id | string | `ms teams group id` | 594101ba-1fde-482d-8e24-3bbab23a3ca8 |
+action_result.data.\*.displayName | string | | team2 |
 action_result.data.\*.createdDateTime | string | | 2018-01-30T09:43:13Z |
+action_result.data.\*.visibility | string | | Private |
+action_result.data.\*.classification | string | | classification |
 action_result.data.\*.deletedDateTime | string | | 2018-01-30T09:43:13Z |
 action_result.data.\*.description | string | | team2 |
-action_result.data.\*.displayName | string | | team2 |
 action_result.data.\*.uniqueName | string | | |
 action_result.data.\*.expirationDateTime | string | | |
-action_result.data.\*.groupTypes | string | | DynamicMembership |
-action_result.data.\*.id | string | `ms teams group id` | 594101ba-1fde-482d-8e24-3bbab23a3ca8 |
-action_result.data.\*.isAssignableToRole | boolean | | |
+action_result.data.\*.groupTypes.\* | string | | DynamicMembership |
+action_result.data.\*.isAssignableToRole | boolean | | True False |
 action_result.data.\*.mail | string | `email` | team2@test.com |
 action_result.data.\*.mailEnabled | boolean | | True False |
 action_result.data.\*.mailNickname | string | | team2 |
@@ -645,22 +497,23 @@ action_result.data.\*.membershipRuleProcessingState | string | | on |
 action_result.data.\*.onPremisesDomainName | string | | |
 action_result.data.\*.onPremisesLastSyncDateTime | string | | 2018-01-30T09:43:13Z |
 action_result.data.\*.onPremisesNetBiosName | string | | |
-action_result.data.\*.onPremisesProvisioningErrors | string | | |
+action_result.data.\*.onPremisesProvisioningErrors.\*.category | string | | |
+action_result.data.\*.onPremisesProvisioningErrors.\*.occurredDateTime | string | | |
+action_result.data.\*.onPremisesProvisioningErrors.\*.propertyCausingError | string | | |
+action_result.data.\*.onPremisesProvisioningErrors.\*.value | string | | |
 action_result.data.\*.onPremisesSamAccountName | string | | |
 action_result.data.\*.onPremisesSecurityIdentifier | string | | |
-action_result.data.\*.onPremisesSyncEnabled | boolean | | |
+action_result.data.\*.onPremisesSyncEnabled | boolean | | True False |
 action_result.data.\*.preferredDataLocation | string | | |
 action_result.data.\*.preferredLanguage | string | | |
-action_result.data.\*.proxyAddresses | string | | SMTP : team2@test.com |
+action_result.data.\*.proxyAddresses.\* | string | | SMTP : team2@test.com |
 action_result.data.\*.renewedDateTime | string | | 2018-01-30T09:43:13Z |
-action_result.data.\*.resourceBehaviorOptions | string | | |
-action_result.data.\*.resourceProvisioningOptions | string | | |
+action_result.data.\*.resourceBehaviorOptions.\* | string | | |
+action_result.data.\*.resourceProvisioningOptions.\* | string | | |
 action_result.data.\*.securityEnabled | boolean | | True False |
 action_result.data.\*.securityIdentifier | string | | S-2-22-2-123456789-1234567890-123456789-1234567890 |
 action_result.data.\*.theme | string | | |
-action_result.data.\*.visibility | string | | Private |
-action_result.summary.total_groups | numeric | | 4 |
-action_result.message | string | | Total groups: 3 |
+action_result.summary.total_groups | numeric | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -679,18 +532,20 @@ No parameters are required for this action
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.data.\*.id | string | `ms teams group id` | a84b973e-ad51-4248-9a3e-df054415f026 |
+action_result.data.\*.displayName | string | | TeamOne |
+action_result.data.\*.createdDateTime | string | | 2018-02-05T21:42:33Z |
+action_result.data.\*.visibility | string | | Public |
 action_result.data.\*.classification | string | | |
 action_result.data.\*.createdByAppId | string | | |
-action_result.data.\*.createdDateTime | string | | 2018-02-05T21:42:33Z |
 action_result.data.\*.deletedDateTime | string | | |
 action_result.data.\*.description | string | | TeamOne |
-action_result.data.\*.displayName | string | | TeamOne |
 action_result.data.\*.expirationDateTime | string | | |
-action_result.data.\*.groupTypes.\*. | string | | Unified |
-action_result.data.\*.id | string | `ms teams group id` | a84b973e-ad51-4248-9a3e-df054415f026 |
-action_result.data.\*.isAssignableToRole | string | | |
-action_result.data.\*.isManagementRestricted | string | | |
+action_result.data.\*.groupTypes.\* | string | | Unified |
+action_result.data.\*.isAssignableToRole | boolean | | True False |
+action_result.data.\*.isManagementRestricted | boolean | | True False |
 action_result.data.\*.mail | string | `email` | test@test.com |
 action_result.data.\*.mailEnabled | boolean | | True False |
 action_result.data.\*.mailNickname | string | | TeamOne |
@@ -701,21 +556,18 @@ action_result.data.\*.onPremisesLastSyncDateTime | string | | |
 action_result.data.\*.onPremisesNetBiosName | string | | |
 action_result.data.\*.onPremisesSamAccountName | string | | |
 action_result.data.\*.onPremisesSecurityIdentifier | string | | |
-action_result.data.\*.onPremisesSyncEnabled | string | | |
+action_result.data.\*.onPremisesSyncEnabled | boolean | | True False |
 action_result.data.\*.preferredDataLocation | string | | |
 action_result.data.\*.preferredLanguage | string | | |
-action_result.data.\*.proxyAddresses | string | | SMTP:test@test.com |
-action_result.data.\*.proxyAddresses.\*. | string | | SPO:SPO_2e56f4be-737f-418d-8dee-7d01911b91df@SPO_a417c578-c7ee-480d-a225-d48057e74df5 |
+action_result.data.\*.proxyAddresses.\* | string | | SPO:SPO_2e56f4be-737f-418d-8dee-7d01911b91df@SPO_a417c578-c7ee-480d-a225-d48057e74df5 |
 action_result.data.\*.renewedDateTime | string | | 2018-02-05T21:42:33Z |
-action_result.data.\*.resourceProvisioningOptions.\*. | string | | Team |
+action_result.data.\*.resourceProvisioningOptions.\* | string | | Team |
 action_result.data.\*.securityEnabled | boolean | | True False |
 action_result.data.\*.securityIdentifier | string | | S-1-12-1-2823526206-1112059217-98516634-653268292 |
 action_result.data.\*.theme | string | | |
-action_result.data.\*.visibility | string | | Public |
-action_result.data.\*.writebackConfiguration.isEnabled | string | | |
+action_result.data.\*.writebackConfiguration.isEnabled | boolean | | True False |
 action_result.data.\*.writebackConfiguration.onPremisesGroupType | string | | |
-action_result.summary.total_teams | numeric | | 1 |
-action_result.message | string | | Total teams: 1 |
+action_result.summary.total_teams | numeric | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -743,18 +595,19 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.add_calendar_event | boolean | | False True |
-action_result.parameter.attendees | string | `email` | test@abc.com, testuser@abc.com |
-action_result.parameter.description | string | | Test |
-action_result.parameter.end_time | string | | 2017-04-15T12:30:00 24 April, 2022 4:30 am |
-action_result.parameter.start_time | string | | 2017-04-15T12:00:00 24 April, 2022 4 am |
-action_result.parameter.subject | string | | Let's go for lunch |
-action_result.data.\*.@odata.context | string | `url` | https://graph.microsoft.com/v1.0/$metadata#users('hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f')/calendar/events/$entity https://graph.microsoft.com/v1.0/$metadata#users('hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f')/onlineMeetings/$entity |
-action_result.data.\*.@odata.etag | string | | W/"07XhOkNngkCkqoNfY+k/jQAFHNmDaQ==" |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.add_calendar_event | boolean | | |
+action_result.parameter.subject | string | | |
+action_result.parameter.description | string | | |
+action_result.parameter.start_time | string | | |
+action_result.parameter.end_time | string | | |
+action_result.parameter.attendees | string | `email` | |
+action_result.data.\*.odata.context | string | `url` | https://graph.microsoft.com/v1.0/$metadata#users('hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f')/calendar/events/$entity https://graph.microsoft.com/v1.0/$metadata#users('hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f')/onlineMeetings/$entity |
+action_result.data.\*.odata.etag | string | | W/"07XhOkNngkCkqoNfY+k/jQAFHNmDaQ==" |
 action_result.data.\*.allowNewTimeProposals | boolean | | True False |
 action_result.data.\*.attendees.\*.emailAddress.address | string | `email` | test@abc.com |
-action_result.data.\*.attendees.\*.emailAddress.name | string | `email` | test@abc.com |
+action_result.data.\*.attendees.\*.emailAddress.name | string | | Test User |
 action_result.data.\*.attendees.\*.status.response | string | | none |
 action_result.data.\*.attendees.\*.status.time | string | | 0001-01-01T00:00:00Z |
 action_result.data.\*.attendees.\*.type | string | | required |
@@ -767,8 +620,8 @@ action_result.data.\*.end.dateTime | string | | 2022-04-23T12:40:00.0000000 |
 action_result.data.\*.end.timeZone | string | | Pacific Standard Time |
 action_result.data.\*.hasAttachments | boolean | | True False |
 action_result.data.\*.hideAttendees | numeric | | False |
-action_result.data.\*.iCalUId | string | | 040000008200E00074C5B7101A82E00800000000A3FE23FB3656D80100000000000000001000000045D024D0A24F814DA4CBB362A95DD153 |
-action_result.data.\*.id | string | | AQMkAGYxNGJmOWQyLTlhMjctNGRiOS1iODU0LTA1ZWE3ZmQ3NDU3MQBGAAADeDDJKaEf4EihMWU6SZgKbAcA07XhOkNngkCkqoNfY_k-jQAAAgENAAAA07XhOkNngkCkqoNfY_k-jQAFHbOt_AAAAA== |
+action_result.data.\*.iCalUId | string | | sample-calendar-event-ical-uid |
+action_result.data.\*.id | string | | sample-calendar-event-id |
 action_result.data.\*.importance | string | | normal |
 action_result.data.\*.isAllDay | boolean | | True False |
 action_result.data.\*.isCancelled | boolean | | True False |
@@ -784,8 +637,24 @@ action_result.data.\*.occurrenceId | string | | |
 action_result.data.\*.onlineMeeting.joinUrl | string | `url` | https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZDljMDhjMDAtNWI2Yy00MGUxLWExYjUtYThjNzMwNDc4NzZj%40thread.v2/0?context=%7b%22Tid%22%3a%22140fe46d-819d-4b6d-b7ef-1c0a8270f4f0%22%2c%22Oid%22%3a%22eeb3645f-df19-47a1-8e8c-fcd234cb5f6f%22%7d |
 action_result.data.\*.onlineMeetingProvider | string | | teamsForBusiness |
 action_result.data.\*.onlineMeetingUrl | string | | |
-action_result.data.\*.organizer.emailAddress.address | string | `email` | test@abc.com |
-action_result.data.\*.organizer.emailAddress.name | string | | Test User |
+action_result.data.\*.organizer.upn | string | `email` | test@abc.com |
+action_result.data.\*.organizer.role | string | | presenter |
+action_result.data.\*.organizer.identity.user.id | string | | hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f |
+action_result.data.\*.organizer.identity.user.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a827792970f4f0 |
+action_result.data.\*.organizer.identity.user.displayName | string | | |
+action_result.data.\*.organizer.identity.user.registrantId | string | | |
+action_result.data.\*.organizer.identity.user.identityProvider | string | | AAD |
+action_result.data.\*.organizer.identity.guest | string | | |
+action_result.data.\*.organizer.identity.phone | string | | |
+action_result.data.\*.organizer.identity.device | string | | |
+action_result.data.\*.organizer.identity.acsUser | string | | |
+action_result.data.\*.organizer.identity.encrypted | string | | |
+action_result.data.\*.organizer.identity.spoolUser | string | | |
+action_result.data.\*.organizer.identity.onPremises | string | | |
+action_result.data.\*.organizer.identity.application | string | | |
+action_result.data.\*.organizer.identity.applicationInstance | string | | |
+action_result.data.\*.organizer.identity.acsApplicationInstance | string | | |
+action_result.data.\*.organizer.identity.spoolApplicationInstance | string | | |
 action_result.data.\*.originalEndTimeZone | string | | Pacific Standard Time |
 action_result.data.\*.originalStartTimeZone | string | | Pacific Standard Time |
 action_result.data.\*.recurrence | string | | |
@@ -839,18 +708,18 @@ action_result.data.\*.allowedPresenters | string | | everyone |
 action_result.data.\*.audioConferencing | string | | |
 action_result.data.\*.autoAdmittedUsers | string | | everyoneInCompany |
 action_result.data.\*.broadcastSettings | string | | |
-action_result.data.\*.lobbyBypassSettings.scope | boolean | | True False |
+action_result.data.\*.lobbyBypassSettings.scope | string | | organization |
 action_result.data.\*.lobbyBypassSettings.isDialInBypassEnabled | boolean | | True False |
 action_result.data.\*.recordAutomatically | boolean | | True False |
 action_result.data.\*.isEntryExitAnnounced | boolean | | True False |
-action_result.data.\*.joinMeetingIdSettings | string | | |
+action_result.data.\*.joinMeetingIdSettings.isPasscodeRequired | boolean | | True False |
+action_result.data.\*.joinMeetingIdSettings.joinMeetingId | string | | |
+action_result.data.\*.joinMeetingIdSettings.passcode | string | | |
 action_result.data.\*.videoTeleconferenceId | string | | |
 action_result.data.\*.allowTeamworkReactions | boolean | | True False |
 action_result.data.\*.allowAttendeeToEnableMic | boolean | | True False |
 action_result.data.\*.allowAttendeeToEnableCamera | boolean | | True False |
 action_result.data.\*.outerMeetingAutoAdmittedUsers | string | | |
-action_result.summary | string | | |
-action_result.message | string | | Meeting Created Successfully |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -873,36 +742,19 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.channel_id | string | `ms teams channel id` | 10:2daiuhf4c29f6d7041eca70b67979r245437@thread.v2 |
-action_result.parameter.group_id | string | `ms teams group id` | caf444a0-0e0e-426b-98ea-db67ff6b0b25 |
-action_result.parameter.message_id | string | | 1688719160710 |
-action_result.data.\*.@odata.context | string | `url` | https://test.link.com/beta/$metadata#chatThreads/$entity |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.group_id | string | `ms teams group id` | |
+action_result.parameter.channel_id | string | `ms teams channel id` | |
+action_result.parameter.message_id | string | | |
+action_result.data.\*.id | string | | 1517826451101 |
+action_result.data.\*.odata.type | string | | #microsoft.graph.teamworkUserIdentity |
 action_result.data.\*.body.content | string | | test message |
-action_result.data.body.\*.contentType | string | | text |
+action_result.data.\*.body.contentType | string | | html |
 action_result.data.\*.createdDateTime | string | | 2021-03-12T06:02:01.352Z |
 action_result.data.\*.deletedDateTime | string | | |
 action_result.data.\*.etag | string | | 1615528921352 |
-action_result.data.\*.eventDetail.@odata.type | string | | |
-action_result.data.\*.eventDetail.visibleHistoryStartDateTime | string | | 0001-01-01T00:00:00Z |
-action_result.data.\*.eventDetail.members.\*.id | string | | |
-action_result.data.\*.eventDetail.members.\*.displayName | string | | |
-action_result.data.\*.eventDetail.members.\*.userIdentityType | string | | |
-action_result.data.\*.eventDetail.members.\*.tenantId | string | | |
-action_result.data.\*.eventDetail.initiator.device | string | | |
-action_result.data.\*.eventDetail.initiator.user | string | | |
-action_result.data.\*.eventDetail.initiator.application | string | | |
-action_result.data.\*.eventDetail.initiator.application.@odata.type | string | | |
-action_result.data.\*.eventDetail.initiator.application.id | string | | |
-action_result.data.\*.eventDetail.initiator.application.displayName | string | | |
-action_result.data.\*.eventDetail.initiator.application.applicationIdentityType | string | | |
-action_result.data.\*.from.user.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a827792970f4f0 |
-action_result.data.\*.from.user.@odata.type | string | | #microsoft.graph.teamworkUserIdentity |
-action_result.data.\*.chatId | string | | |
 action_result.data.\*.eventDetail | string | | |
-action_result.data.\*.channelIdentity.teamId | string | | hfyr6hdhyr6s-d42a-452b-9155-379764077e25 |
-action_result.data.\*.channelIdentity.channelId | string | | 10:2daiuhf4c29f6d7041eca70b67979r245437@thread.v2 |
-action_result.data.\*.id | string | | 1517826451101 |
 action_result.data.\*.importance | string | | normal |
 action_result.data.\*.lastEditedDateTime | string | | |
 action_result.data.\*.lastModifiedDateTime | string | | 2021-03-12T06:02:01.352Z |
@@ -913,22 +765,18 @@ action_result.data.\*.replyToId | string | | |
 action_result.data.\*.subject | string | | |
 action_result.data.\*.summary | string | | |
 action_result.data.\*.webUrl | string | | |
-action_result.data.\*.body.contentType | string | | html |
 action_result.data.\*.from.user.id | string | | hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f |
 action_result.data.\*.from.user.tenantId | string | | 149y9r6d-819d-4b6d-b7ef-1c0a827792970f4f0 |
-action_result.data.\*.from.user.@odata.type | string | | #microsoft.graph.teamworkUserIdentity |
+action_result.data.\*.from.user.odata.type | string | | #microsoft.graph.teamworkUserIdentity |
 action_result.data.\*.from.user.displayName | string | | Test User |
 action_result.data.\*.from.user.userIdentityType | string | | aadUser |
 action_result.data.\*.from.device | string | | |
 action_result.data.\*.from.application | string | | |
 action_result.data.\*.chatId | string | | |
-action_result.data.\*.eventDetail | string | | |
 action_result.data.\*.channelIdentity.teamId | string | | hfyr6hdhyr6s-d42a-452b-9155-379764077e25 |
 action_result.data.\*.channelIdentity.channelId | string | | 10:2daiuhf4c29f6d7041eca70b67979r245437@thread.v2 |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
-action_result.summary | string | | |
-action_result.message | string | | Message sent |
 
 ## action: 'get chat message'
 
@@ -948,10 +796,12 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.chat_id | string | `ms teams chat id` | 10:1c06006a-1885-401b-8dd2-b23e21dtest1_cbb6948d6abeeac89ae@unq.gbl.spaces |
-action_result.parameter.message_id | string | | 1688719160100 |
-action_result.data.\*.@odata.context | string | `url` | https://test.link.com/beta/$metadata#chatThreads/$entity |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.chat_id | string | `ms teams chat id` | |
+action_result.parameter.message_id | string | | |
+action_result.data.\*.id | string | | 1517826451101 |
+action_result.data.\*.odata.type | string | | |
 action_result.data.\*.body.content | string | | test message |
 action_result.data.\*.body.contentType | string | | text |
 action_result.data.\*.createdDateTime | string | | 2021-03-12T06:02:01.352Z |
@@ -959,12 +809,11 @@ action_result.data.\*.deletedDateTime | string | | |
 action_result.data.\*.etag | string | | 1615528921765 |
 action_result.data.\*.from.application | string | | |
 action_result.data.\*.from.device | string | | |
-action_result.data.\*.from.user.@odata.type | string | | |
+action_result.data.\*.from.user.odata.type | string | | |
 action_result.data.\*.from.user.displayName | string | | Test User |
 action_result.data.\*.from.user.id | string | | hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f |
 action_result.data.\*.from.user.userIdentityType | string | | aadUser |
 action_result.data.\*.from.user.tenantId | string | | aadUser |
-action_result.data.\*.id | string | | 1517826451101 |
 action_result.data.\*.importance | string | | normal |
 action_result.data.\*.lastEditedDateTime | string | | |
 action_result.data.\*.lastModifiedDateTime | string | | 2021-03-12T06:02:01.352Z |
@@ -987,8 +836,6 @@ action_result.data.\*.eventDetail | string | | |
 action_result.data.\*.channelIdentity | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
-action_result.summary | string | | |
-action_result.message | string | | Message sent |
 
 ## action: 'get response message'
 
@@ -996,8 +843,6 @@ Get response on message in a chat
 
 Type: **investigate** <br>
 Read only: **True**
-
-Get response action retrieves replies from chat message. It can only find replies if they exist in the most recent 50 messages.
 
 #### Action Parameters
 
@@ -1010,26 +855,27 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.status | string | | success failed |
-action_result.parameter.chat_id | string | `ms teams chat id` | 10:1c06006a-1885-401b-8dd2-b23e21dtest1_cbb6948d6abeeac89ae@unq.gbl.spaces |
-action_result.parameter.message_id | string | | 1688719160711 |
-action_result.data.\*.@odata.context | string | `url` | https://test.link.com/beta/$metadata#chatThreads/$entity |
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.chat_id | string | `ms teams chat id` | |
+action_result.parameter.message_id | string | | |
+action_result.data.\*.id | string | | 1517826451101 |
+action_result.data.\*.body.message_reply | string | | try it |
 action_result.data.\*.body.content | string | | test message |
 action_result.data.\*.body.contentType | string | | text |
-action_result.data.\*.body.message_reply | string | | try it |
+action_result.data.\*.contain_attachment | string | | |
+action_result.data.\*.odata.type | string | | |
 action_result.data.\*.createdDateTime | string | | 2021-03-12T06:02:01.352Z |
 action_result.data.\*.deletedDateTime | string | | |
 action_result.data.\*.etag | string | | 1615528921100 |
 action_result.data.\*.from.application | string | | |
 action_result.data.\*.from.device | string | | |
-action_result.data.\*.from.user.@odata.type | string | | |
+action_result.data.\*.from.user.odata.type | string | | |
 action_result.data.\*.from.user.displayName | string | | Test User |
 action_result.data.\*.from.user.id | string | | hu45nfhf-df19-47a1-8e8c-fcd234cb5f6f |
 action_result.data.\*.from.user.userIdentityType | string | | aadUser |
 action_result.data.\*.from.user.tenantId | string | | aadUser |
-action_result.data.\*.id | string | | 1517826451101 |
 action_result.data.\*.importance | string | | normal |
-action_result.data.\*.contain_attachment | string | | |
 action_result.data.\*.lastEditedDateTime | string | | |
 action_result.data.\*.lastModifiedDateTime | string | | 2021-03-12T06:02:01.352Z |
 action_result.data.\*.locale | string | | |
@@ -1051,8 +897,6 @@ action_result.data.\*.eventDetail | string | | |
 action_result.data.\*.channelIdentity | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
-action_result.summary | string | | |
-action_result.message | string | | Message sent |
 
 ______________________________________________________________________
 
