@@ -23,7 +23,6 @@ from soar_sdk.auth.models import OAuthGrantType
 from .asset import Asset
 
 LOGIN_BASE_URL = "https://login.microsoftonline.com"
-AUTHORIZATION_URL_STATE_KEY = "microsoftteams_authorization_url"
 OAUTH_CONFIG_HASH_KEY = "microsoftteams_oauth_config_hash"
 
 

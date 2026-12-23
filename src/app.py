@@ -17,7 +17,7 @@ from soar_sdk.app import App
 from .actions import register_actions
 from .asset import Asset
 from .test_connectivity import run_test_connectivity
-from .webhooks import OAUTH_CALLBACK_ROUTE, OAUTH_START_ROUTE, register_webhooks
+from .webhooks import OAUTH_CALLBACK_ROUTE, register_webhooks
 
 
 def create_microsoftteams_app() -> App:
@@ -44,7 +44,6 @@ def create_microsoftteams_app() -> App:
             soar,
             asset,
             app.get_webhook_url(OAUTH_CALLBACK_ROUTE),
-            app.get_webhook_url(OAUTH_START_ROUTE),
         )
 
     return register_actions(app)

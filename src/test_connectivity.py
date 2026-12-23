@@ -26,7 +26,6 @@ from .actions._graph import (
 )
 from .asset import Asset
 from .auth import (
-    AUTHORIZATION_URL_STATE_KEY,
     authorization_flow,
     oauth_token_client,
     save_oauth_configuration_hash,
@@ -38,7 +37,6 @@ def run_test_connectivity(
     soar: SOARClient,
     asset: Asset,
     oauth_callback_url: str,
-    oauth_start_url: str,
 ) -> None:
     oauth_client = oauth_token_client(asset)
     try:
@@ -65,14 +63,10 @@ def run_test_connectivity(
     except (AuthorizationRequiredError, OAuthClientError):
         flow = authorization_flow(asset, str(soar.get_asset_id()), oauth_callback_url)
         authorization_url = flow.get_authorization_url()
-        auth_state = asset.auth_state.get_all()
-        auth_state[AUTHORIZATION_URL_STATE_KEY] = authorization_url
-        asset.auth_state.put_all(auth_state)
-        start_url_with_asset = f"{oauth_start_url}?asset_id={soar.get_asset_id()}&"
         logging.info("Using OAuth URL:")
         logging.info(oauth_callback_url)
         logging.info("Please authorize user in a separate tab using URL")
-        logging.info(start_url_with_asset)
+        logging.info(authorization_url)
         try:
             token = flow.wait_for_authorization()
             # SDK 7.1.2 clears the session using state captured before token storage.
