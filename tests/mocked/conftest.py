@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import httpx
+import httpx2
 import pytest
 
 from tests.support import SoarRecorder, create_asset
@@ -35,22 +35,22 @@ class GraphResponses:
                 f"Unexpected Graph request: {request.method} {request.url}"
             )
         status_code, payload = self.responses.pop(0)
-        return httpx.Response(status_code, json=payload)
+        return httpx2.Response(status_code, json=payload)
 
 
 @pytest.fixture
 def graph(monkeypatch):
     responses = GraphResponses()
-    real_client = httpx.Client
+    real_client = httpx2.Client
 
     def client_with_graph_transport(*args, **kwargs):
-        kwargs["transport"] = httpx.MockTransport(responses)
+        kwargs["transport"] = httpx2.MockTransport(responses)
         return real_client(*args, **kwargs)
 
-    # HTTPX MockTransport reference: https://www.python-httpx.org/advanced/transports/#mock-transports
+    # HTTPX2 MockTransport reference: https://pydantic.dev/docs/httpx2/advanced/transports/#mock-transports
     # Keep the real HTTPX client and SDK auth path. Only the network transport
     # is replaced; the handler rejects all hosts except Microsoft Graph.
-    monkeypatch.setattr(httpx, "Client", client_with_graph_transport)
+    monkeypatch.setattr(httpx2, "Client", client_with_graph_transport)
     return responses
 
 

@@ -7,8 +7,8 @@ requires-python = ">=3.13, <3.16, !=3.14.*"
 authors = [
 ]
 dependencies = [
-    "httpx>=0.28.1,<1",
-    "splunk-soar-sdk==7.1.2",
+    "httpx2>=2.0.0,<3",
+    "splunk-soar-sdk==8.0.2",
 ]
 
 [tool.pytest.ini_options]

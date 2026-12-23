@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import (
     graph_request_error,
@@ -124,7 +124,7 @@ def send_channel_message(
         channels: list[dict] = []
         endpoint = f"/teams/{group_id}/channels"
         seen_endpoints: set[str] = set()
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,
@@ -164,7 +164,7 @@ def send_channel_message(
                 params.model_dump(by_alias=True),
             )
         endpoint = graph_url(f"/teams/{group_id}/channels/{channel_id}/messages")
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,

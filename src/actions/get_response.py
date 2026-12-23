@@ -14,7 +14,7 @@
 import re
 
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import (
     graph_request_error,
@@ -128,7 +128,7 @@ def get_response(
         validate_oauth_configuration(asset)
         oauth_client = oauth_token_client(asset)
         auth = StaticTokenAuth(oauth_client.get_valid_token(auto_refresh=True))
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,
@@ -155,6 +155,8 @@ def get_response(
                 for reply in replies:
                     if reply.get("id") == params.message_id:
                         parent_found = True
+                    # A quoted chat reply is represented by a messageReference
+                    # attachment whose ID identifies the quoted message.
                     attachments = reply.get("attachments", [])
                     attachment_ids = [
                         attachment.get("id") for attachment in attachments

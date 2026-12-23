@@ -15,7 +15,7 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import quote, unquote
 
-import httpx
+import httpx2
 
 GRAPH_V1_BASE_URL = "https://graph.microsoft.com/v1.0"
 GRAPH_BETA_BASE_URL = "https://graph.microsoft.com/beta"
@@ -64,7 +64,7 @@ class _ErrorTextParser(HTMLParser):
             self.lines.append(data.strip())
 
 
-def graph_error_message(response: httpx.Response) -> str:
+def graph_error_message(response: httpx2.Response) -> str:
     content_type = response.headers.get("Content-Type", "").lower()
     if "json" in content_type or "text/javascript" in content_type:
         try:
@@ -103,7 +103,7 @@ def graph_error_message(response: httpx.Response) -> str:
     )
 
 
-def graph_token_rejected(response: httpx.Response) -> bool:
+def graph_token_rejected(response: httpx2.Response) -> bool:
     if response.status_code != 401:
         return False
     try:
@@ -118,9 +118,9 @@ def graph_token_rejected(response: httpx.Response) -> bool:
 
 
 def graph_request_error(exc: Exception) -> str:
-    if isinstance(exc, httpx.HTTPStatusError):
+    if isinstance(exc, httpx2.HTTPStatusError):
         message = graph_error_message(exc.response)
         return message or str(exc)
-    if isinstance(exc, httpx.RequestError):
+    if isinstance(exc, httpx2.RequestError):
         return f"Error connecting to server. {exc}"
     return str(exc)

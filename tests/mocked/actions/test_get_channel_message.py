@@ -26,7 +26,17 @@ def test_get_channel_message_checks_channel_then_reads_message(graph, asset, soa
     # https://learn.microsoft.com/en-us/graph/api/channel-list?view=graph-rest-1.0
     # https://learn.microsoft.com/en-us/graph/api/chatmessage-get?view=graph-rest-1.0
     graph.enqueue({"value": [{"id": "channel-id"}]})
-    graph.enqueue(required_fields_as_null(GetChannelMessageOutput))
+    response = required_fields_as_null(GetChannelMessageOutput)
+    response.update(
+        {
+            "id": "message-id",
+            "createdDateTime": "2030-01-01T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "text", "content": "Hello"},
+            "channelIdentity": {"teamId": "team-id", "channelId": "channel-id"},
+        }
+    )
+    graph.enqueue(response)
 
     result = get_channel_message(
         GetChannelMessageParams(

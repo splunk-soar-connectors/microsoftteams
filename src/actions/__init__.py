@@ -204,11 +204,12 @@ def register_actions(app: "App") -> "App":
         identifier="create_meeting",
         description="Create a microsoft teams meeting",
         verbose=(
-            "The <b>add_calendar_event</b> parameter can be used for creating a "
-            "calender event for the given time and send the meeting invitation "
-            "to all the attendees. If the value of that parameter is false, then "
-            "apart from <b>subject</b>, rest of the parameters will be ignored "
-            "and no event will be created in the calendar."
+            "When <b>add_calendar_event</b> is false, the action creates a "
+            "standalone one-hour meeting starting now, defaulting an empty subject "
+            "to <b>Microsoft Teams Meeting</b>. Description, time, and attendee "
+            "inputs are ignored. When true, start and end times are required; the "
+            "action creates a Teams-enabled calendar event and sends invitations "
+            "to the attendees."
         ),
         action_type="generic",
         read_only=False,
@@ -242,7 +243,7 @@ def register_actions(app: "App") -> "App":
         action=get_response,
         name="get response message",
         identifier="get_response",
-        description="Get response on message in a chat",
+        description="Find quote replies to a message in a chat",
         action_type="investigate",
         read_only=True,
         params_class=GetResponseMessageParams,

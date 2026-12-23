@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import graph_request_error, graph_token_rejected, graph_url
 from ..auth import oauth_token_client, validate_oauth_configuration
@@ -81,9 +81,9 @@ def list_chats(
         oauth_client = oauth_token_client(asset)
         auth = StaticTokenAuth(oauth_client.get_valid_token(auto_refresh=True))
         chats: list[dict] = []
-        endpoint = "/me/chats"
+        endpoint = "/me/chats?$expand=members"
         seen_endpoints: set[str] = set()
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,

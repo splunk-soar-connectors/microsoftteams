@@ -23,7 +23,17 @@ from src.actions.get_chat_message import (
 def test_get_chat_message_reads_requested_message(graph, asset, soar):
     # Graph documents GET /chats/{chat-id}/messages/{message-id}, returning one
     # chatMessage object: https://learn.microsoft.com/en-us/graph/api/chatmessage-get?view=graph-rest-1.0
-    graph.enqueue(required_fields_as_null(GetChatMessageOutput))
+    response = required_fields_as_null(GetChatMessageOutput)
+    response.update(
+        {
+            "id": "message-id",
+            "chatId": "chat-id",
+            "createdDateTime": "2030-01-01T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "text", "content": "Hello"},
+        }
+    )
+    graph.enqueue(response)
 
     result = get_chat_message(
         GetChatMessageParams(chat_id="chat-id", message_id="message-id"), soar, asset

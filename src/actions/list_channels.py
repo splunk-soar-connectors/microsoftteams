@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import (
     encode_graph_path_segment,
@@ -72,7 +72,7 @@ def list_channels(
         channels: list[dict] = []
         endpoint = f"/teams/{encode_graph_path_segment(params.group_id)}/channels"
         seen_endpoints: set[str] = set()
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,

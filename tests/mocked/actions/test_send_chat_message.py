@@ -23,7 +23,17 @@ from src.actions.send_chat_message import (
 def test_send_chat_message_posts_html_body(graph, asset, soar):
     # Graph documents POST /chats/{chat-id}/messages and a 201 chatMessage
     # response: https://learn.microsoft.com/en-us/graph/api/chat-post-messages?view=graph-rest-1.0
-    graph.enqueue(required_fields_as_null(SendChatMessageOutput))
+    response = required_fields_as_null(SendChatMessageOutput)
+    response.update(
+        {
+            "id": "message-id",
+            "chatId": "chat-id",
+            "createdDateTime": "2030-01-01T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "html", "content": "<p>Hello</p>"},
+        }
+    )
+    graph.enqueue(response, status_code=201)
 
     result = send_chat_message(
         SendChatMessageParams(chat_id="chat-id", message="<p>Hello</p>"), soar, asset

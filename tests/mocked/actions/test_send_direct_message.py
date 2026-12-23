@@ -21,9 +21,7 @@ from src.actions.send_direct_message import (
 
 
 def test_send_direct_message_reuses_existing_one_to_one_chat(graph, asset, soar):
-    # Graph requires $expand=members to return members on GET /me/chats. This
-    # fixture supplies members to cover the connector's existing-chat branch;
-    # the action does not request that expansion, so it is synthetic test input.
+    # Graph documents $expand=members for the existing-chat lookup.
     # The message route/body is documented here:
     # https://learn.microsoft.com/en-us/graph/api/chat-list?view=graph-rest-1.0
     # https://learn.microsoft.com/en-us/graph/api/chat-post-messages?view=graph-rest-1.0
@@ -39,7 +37,17 @@ def test_send_direct_message_reuses_existing_one_to_one_chat(graph, asset, soar)
             ]
         }
     )
-    graph.enqueue(required_fields_as_null(SendDirectMessageOutput))
+    response = required_fields_as_null(SendDirectMessageOutput)
+    response.update(
+        {
+            "id": "message-id",
+            "chatId": "existing-chat",
+            "createdDateTime": "2030-01-01T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "html", "content": "Hello"},
+        }
+    )
+    graph.enqueue(response, status_code=201)
 
     result = send_direct_message(
         SendDirectMessageParams(user_id="target-user", message="Hello"), soar, asset
@@ -51,6 +59,7 @@ def test_send_direct_message_reuses_existing_one_to_one_chat(graph, asset, soar)
         "/v1.0/me/chats",
         "/v1.0/chats/existing-chat/messages",
     ]
+    assert graph.requests[1].url.params["$expand"] == "members"
     assert graph.requests[-1].method == "POST"
     assert (
         graph.requests[-1].content

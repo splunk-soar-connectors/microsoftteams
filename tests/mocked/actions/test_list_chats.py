@@ -15,9 +15,7 @@ from src.actions.list_chats import ListChatsOutput, ListChatsParams, list_chats
 
 
 def test_list_chats_applies_user_and_chat_type_filters(graph, asset, soar):
-    # Graph documents GET /me/chats; returning members requires $expand=members.
-    # The action currently omits that expansion, so these members are synthetic
-    # input for its local filter and do not prove Graph returns them by default:
+    # Request the documented members expansion used by the local filters.
     # https://learn.microsoft.com/en-us/graph/api/chat-list?view=graph-rest-1.0
     graph.enqueue(
         {
@@ -50,3 +48,4 @@ def test_list_chats_applies_user_and_chat_type_filters(graph, asset, soar):
     assert result[0].id == "matching-chat"
     assert graph.requests[0].method == "GET"
     assert graph.requests[0].url.path == "/v1.0/me/chats"
+    assert graph.requests[0].url.params["$expand"] == "members"

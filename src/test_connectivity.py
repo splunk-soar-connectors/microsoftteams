@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import httpx
+import httpx2
 from soar_sdk import logging
 from soar_sdk.abstract import SOARClient
 from soar_sdk.auth import StaticTokenAuth
@@ -44,7 +44,7 @@ def run_test_connectivity(
     try:
         validate_oauth_configuration(asset)
         token = oauth_client.get_valid_token(auto_refresh=True)
-        with httpx.Client(
+        with httpx2.Client(
             auth=StaticTokenAuth(token),
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
@@ -85,7 +85,7 @@ def run_test_connectivity(
             state["oauth"] = oauth_state.model_dump(mode="json", exclude_none=True)
             asset.auth_state.put_all(state)
             token = oauth_client.get_valid_token(auto_refresh=True)
-            with httpx.Client(
+            with httpx2.Client(
                 auth=StaticTokenAuth(token),
                 headers={
                     "Accept": "application/json",
@@ -111,7 +111,7 @@ def run_test_connectivity(
                 "Microsoft Teams connectivity check failed: "
                 f"{graph_request_error(authorization_error)}"
             ) from authorization_error
-    except (httpx.HTTPStatusError, httpx.RequestError) as exc:
+    except (httpx2.HTTPStatusError, httpx2.RequestError) as exc:
         raise ActionFailure(
             f"Microsoft Teams connectivity check failed: {graph_request_error(exc)}"
         ) from exc

@@ -11,8 +11,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from datetime import datetime, timedelta, UTC
+
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import graph_request_error, graph_token_rejected, graph_url
 from ..auth import oauth_token_client, validate_oauth_configuration
@@ -25,10 +27,16 @@ class CreateMeetingParams(Params):
     add_calendar_event: bool | None = Param(
         description="Create a calendar event for the meeting or not", default=False
     )
-    subject: str | None = Param(description="Subject of the meeting")
+    subject: str | None = Param(
+        description="Meeting subject; defaults to Microsoft Teams Meeting when blank"
+    )
     description: str | None = Param(description="Description of the meeting")
-    start_time: str | None = Param(description="Date and Time to start the meeting")
-    end_time: str | None = Param(description="Date and Time to end the meeting")
+    start_time: str | None = Param(
+        description="Calendar event start time; ignored without a calendar event"
+    )
+    end_time: str | None = Param(
+        description="Calendar event end time; ignored without a calendar event"
+    )
     attendees: str | None = Param(
         description="Email-id of the users to send the meeting invitation",
         primary=True,
@@ -281,19 +289,34 @@ class CreateMeetingOutput(ActionOutput):
 def create_meeting(
     params: CreateMeetingParams, soar: SOARClient, asset: Asset
 ) -> CreateMeetingOutput:
-    data: dict = {}
-    if params.subject:
-        data["subject"] = params.subject
+    subject = params.subject.strip() if params.subject else ""
+    data: dict = {"subject": subject or "Microsoft Teams Meeting"}
+    if params.add_calendar_event and (not params.start_time or not params.end_time):
+        return ActionResult(
+            False,
+            "start_time and end_time are required to create a calendar event",
+            params.model_dump(by_alias=True),
+        )
     if params.add_calendar_event:
         endpoint = "/me/calendar/events"
         data["isOnlineMeeting"] = True
+        data["onlineMeetingProvider"] = "teamsForBusiness"
         if params.description:
-            data["body"] = {"content": params.description}
-        timezone = asset.timezone.key if asset.timezone else "UTC"
+            data["body"] = {
+                "contentType": "text",
+                "content": params.description,
+            }
+        timezone_name = asset.timezone.key if asset.timezone else "UTC"
         if params.start_time:
-            data["start"] = {"dateTime": params.start_time, "timeZone": timezone}
+            data["start"] = {
+                "dateTime": params.start_time,
+                "timeZone": timezone_name,
+            }
         if params.end_time:
-            data["end"] = {"dateTime": params.end_time, "timeZone": timezone}
+            data["end"] = {
+                "dateTime": params.end_time,
+                "timeZone": timezone_name,
+            }
         attendees = [
             value.strip()
             for value in (params.attendees or "").split(",")
@@ -305,12 +328,16 @@ def create_meeting(
             ]
     else:
         endpoint = "/me/onlineMeetings"
+        start_time = datetime.now(UTC).replace(microsecond=0)
+        end_time = start_time + timedelta(hours=1)
+        data["startDateTime"] = start_time.isoformat().replace("+00:00", "Z")
+        data["endDateTime"] = end_time.isoformat().replace("+00:00", "Z")
     try:
         validate_oauth_configuration(asset)
         oauth_client = oauth_token_client(asset)
         auth = StaticTokenAuth(oauth_client.get_valid_token(auto_refresh=True))
         endpoint = graph_url(endpoint)
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,

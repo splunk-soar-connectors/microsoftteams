@@ -11,6 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import json
+
 from src.actions.get_response import (
     GetResponseMessageOutput,
     GetResponseMessageParams,
@@ -18,21 +20,38 @@ from src.actions.get_response import (
 )
 
 
-def test_get_response_follows_reply_attachment_reference(graph, asset, soar):
-    # Graph documents the chat message collection and $top/$orderby request;
-    # the attachment-id matching below is the connector's legacy rule, not a
-    # Graph-documented parent/reply relationship:
+def test_get_response_finds_documented_quote_reply(graph, asset, soar):
+    # Graph quote replies use a messageReference attachment whose ID identifies
+    # the referenced chat message:
+    # https://learn.microsoft.com/en-us/graph/teams-messaging-overview
+    # https://learn.microsoft.com/en-us/graph/api/chatmessage-replywithquote?view=graph-rest-1.0
+    # The collection request supports the documented order and page size:
     # https://learn.microsoft.com/en-us/graph/api/chat-list-messages?view=graph-rest-1.0
-    # Graph represents actual thread parentage with replyToId (channel messages):
-    # https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
     graph.enqueue(
         {
             "value": [
                 {"id": "parent-message", "attachments": []},
                 {
                     "id": "reply-message",
-                    "attachments": [{"id": "parent-message"}],
-                    "body": {"content": "<attachment>\nThanks\n<p>"},
+                    "attachments": [
+                        {
+                            "id": "parent-message",
+                            "contentType": "messageReference",
+                            "content": json.dumps(
+                                {
+                                    "messageId": "parent-message",
+                                    "messagePreview": "Original message",
+                                }
+                            ),
+                        }
+                    ],
+                    "body": {
+                        "contentType": "html",
+                        "content": (
+                            '<p></p>\n<attachment id="parent-message"></attachment>'
+                            "\nThanks\n<p></p>"
+                        ),
+                    },
                 },
             ]
         }
@@ -46,6 +65,7 @@ def test_get_response_follows_reply_attachment_reference(graph, asset, soar):
 
     assert len(result) == 1
     assert isinstance(result[0], GetResponseMessageOutput)
+    assert result[0].body.message_reply == "Thanks"
     assert graph.requests[0].method == "GET"
     assert graph.requests[0].url.path == "/v1.0/chats/chat-id/messages"
     assert graph.requests[0].url.params["$top"] == "50"

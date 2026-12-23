@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import (
     graph_request_error,
@@ -95,7 +95,7 @@ def send_direct_message(
         oauth_client = oauth_token_client(asset)
         auth = StaticTokenAuth(oauth_client.get_valid_token(auto_refresh=True))
         headers = {"Accept": "application/json", "Content-Type": "application/json"}
-        with httpx.Client(headers=headers, timeout=30.0, verify=True) as client:
+        with httpx2.Client(headers=headers, timeout=30.0, verify=True) as client:
             response = client.get(graph_url("/me"), auth=auth)
             if graph_token_rejected(response):
                 stored_token = oauth_client.get_stored_token()
@@ -114,14 +114,16 @@ def send_direct_message(
                     params.model_dump(by_alias=True),
                 )
 
-            response = client.get(graph_url("/me/chats"), auth=auth)
+            response = client.get(graph_url("/me/chats?$expand=members"), auth=auth)
             if graph_token_rejected(response):
                 stored_token = oauth_client.get_stored_token()
                 if stored_token is not None and stored_token.refresh_token:
                     auth = StaticTokenAuth(
                         oauth_client.refresh_token(stored_token.refresh_token)
                     )
-                    response = client.get(graph_url("/me/chats"), auth=auth)
+                    response = client.get(
+                        graph_url("/me/chats?$expand=members"), auth=auth
+                    )
             response.raise_for_status()
             chats = response.json()
             chat_id = None

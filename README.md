@@ -37,7 +37,7 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 [create meeting](#action-create-meeting) - Create a microsoft teams meeting <br>
 [get channel message](#action-get-channel-message) - Get message in a channel <br>
 [get chat message](#action-get-chat-message) - Get message in a chat <br>
-[get response message](#action-get-response-message) - Get response on message in a chat
+[get response message](#action-get-response-message) - Find quote replies to a message in a chat
 
 ## action: 'test connectivity'
 
@@ -578,17 +578,17 @@ Create a microsoft teams meeting
 Type: **generic** <br>
 Read only: **False**
 
-The <b>add_calendar_event</b> parameter can be used for creating a calender event for the given time and send the meeting invitation to all the attendees. If the value of that parameter is false, then apart from <b>subject</b>, rest of the parameters will be ignored and no event will be created in the calendar.
+When <b>add_calendar_event</b> is false, the action creates a standalone one-hour meeting starting now, defaulting an empty subject to <b>Microsoft Teams Meeting</b>. Description, time, and attendee inputs are ignored. When true, start and end times are required; the action creates a Teams-enabled calendar event and sends invitations to the attendees.
 
 #### Action Parameters
 
 PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 --------- | -------- | ----------- | ---- | --------
 **add_calendar_event** | optional | Create a calendar event for the meeting or not | boolean | |
-**subject** | optional | Subject of the meeting | string | |
+**subject** | optional | Meeting subject; defaults to Microsoft Teams Meeting when blank | string | |
 **description** | optional | Description of the meeting | string | |
-**start_time** | optional | Date and Time to start the meeting | string | |
-**end_time** | optional | Date and Time to end the meeting | string | |
+**start_time** | optional | Calendar event start time; ignored without a calendar event | string | |
+**end_time** | optional | Calendar event end time; ignored without a calendar event | string | |
 **attendees** | optional | Email-id of the users to send the meeting invitation | string | `email` |
 
 #### Action Output
@@ -839,7 +839,7 @@ summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'get response message'
 
-Get response on message in a chat
+Find quote replies to a message in a chat
 
 Type: **investigate** <br>
 Read only: **True**

@@ -14,7 +14,7 @@
 import json
 from urllib.parse import urlsplit
 
-import httpx
+import httpx2
 from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import MakeRequestOutput
 from soar_sdk.auth import OAuthClientError, StaticTokenAuth
@@ -44,7 +44,7 @@ class TeamsMakeRequestParams(MakeRequestParams):
     )
 
 
-def _request_url(endpoint: str, query_parameters: str | None) -> httpx.URL:
+def _request_url(endpoint: str, query_parameters: str | None) -> httpx2.URL:
     endpoint = endpoint.strip()
     parts = urlsplit(endpoint)
     if parts.scheme or parts.netloc or parts.fragment or "\\" in endpoint:
@@ -56,7 +56,7 @@ def _request_url(endpoint: str, query_parameters: str | None) -> httpx.URL:
     if not endpoint.startswith(("/v1.0/", "/beta/")):
         raise ActionFailure("Endpoint must begin with /v1.0/ or /beta/")
 
-    url = httpx.URL(GRAPH_ROOT_URL + endpoint)
+    url = httpx2.URL(GRAPH_ROOT_URL + endpoint)
     if not query_parameters:
         return url
 
@@ -65,14 +65,14 @@ def _request_url(endpoint: str, query_parameters: str | None) -> httpx.URL:
     except json.JSONDecodeError:
         if query_parameters.lstrip().startswith(("{", "[")):
             raise ActionFailure("Query parameters contain invalid JSON") from None
-        query = httpx.QueryParams(query_parameters.lstrip("?"))
-    if not isinstance(query, dict | httpx.QueryParams):
+        query = httpx2.QueryParams(query_parameters.lstrip("?"))
+    if not isinstance(query, dict | httpx2.QueryParams):
         raise ActionFailure("Query parameters must be a JSON object or query string")
     return url.copy_merge_params(query)
 
 
-def _request_headers(value: str | None) -> httpx.Headers:
-    headers = httpx.Headers(
+def _request_headers(value: str | None) -> httpx2.Headers:
+    headers = httpx2.Headers(
         {"Accept": "application/json", "Content-Type": "application/json"}
     )
     if not value:
@@ -117,7 +117,7 @@ def make_request(
         validate_oauth_configuration(asset)
         oauth_client = oauth_token_client(asset)
         auth = StaticTokenAuth(oauth_client.get_valid_token(auto_refresh=True))
-        with httpx.Client(
+        with httpx2.Client(
             timeout=params.timeout or 30, verify=params.verify_ssl
         ) as client:
             response = client.request(
@@ -143,7 +143,7 @@ def make_request(
                     )
     except (AuthorizationRequiredError, OAuthClientError, ValueError) as error:
         raise ActionFailure(str(error)) from error
-    except httpx.HTTPError as error:
+    except httpx2.HTTPError as error:
         raise ActionFailure(
             f"Microsoft Graph request failed ({type(error).__name__})"
         ) from error

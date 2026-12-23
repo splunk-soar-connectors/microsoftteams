@@ -26,7 +26,16 @@ def test_send_channel_message_checks_channel_then_posts_html(graph, asset, soar)
     # https://learn.microsoft.com/en-us/graph/api/channel-list?view=graph-rest-1.0
     # https://learn.microsoft.com/en-us/graph/api/channel-post-messages?view=graph-rest-1.0
     graph.enqueue({"value": [{"id": "channel-id"}]})
-    graph.enqueue(required_fields_as_null(SendChannelMessageOutput))
+    response = required_fields_as_null(SendChannelMessageOutput)
+    response.update(
+        {
+            "id": "message-id",
+            "createdDateTime": "2030-01-01T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "html", "content": "Hello"},
+        }
+    )
+    graph.enqueue(response, status_code=201)
 
     result = send_channel_message(
         SendChannelMessageParams(

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-import httpx
+import httpx2
 from soar_sdk.auth import StaticTokenAuth
 from ._graph import graph_request_error, graph_token_rejected, graph_url
 from ..auth import oauth_token_client, validate_oauth_configuration
@@ -96,7 +96,7 @@ def list_groups(
         groups: list[dict] = []
         endpoint = "/groups"
         seen_endpoints: set[str] = set()
-        with httpx.Client(
+        with httpx2.Client(
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             timeout=30.0,
             verify=True,
