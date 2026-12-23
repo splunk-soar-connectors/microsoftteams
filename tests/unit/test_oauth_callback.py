@@ -15,7 +15,7 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import httpx
+import httpx2
 import pytest
 from soar_sdk.auth.client import AuthorizationRequiredError
 from soar_sdk.auth.models import OAuthToken
@@ -131,7 +131,7 @@ def test_fresh_connectivity_uses_provider_authorization_url(monkeypatch):
     asset = SimpleNamespace(
         auth_state=auth_state,
         client_id="test-client",
-        client_secret="fixture-value",
+        client_secret="fixture-value",  # pragma: allowlist secret
         tenant_id="test-tenant",
         scope="offline_access User.Read",
     )
@@ -152,8 +152,8 @@ def test_fresh_connectivity_uses_provider_authorization_url(monkeypatch):
     make_flow = Mock(return_value=flow)
     logs = Mock()
     graph = Mock()
-    graph.get.return_value = httpx.Response(
-        200, request=httpx.Request("GET", "https://graph.microsoft.com/v1.0/me")
+    graph.get.return_value = httpx2.Response(
+        200, request=httpx2.Request("GET", "https://graph.microsoft.com/v1.0/me")
     )
     monkeypatch.setattr(
         test_connectivity, "oauth_token_client", Mock(return_value=oauth_client)
@@ -161,7 +161,7 @@ def test_fresh_connectivity_uses_provider_authorization_url(monkeypatch):
     monkeypatch.setattr(test_connectivity, "authorization_flow", make_flow)
     monkeypatch.setattr(test_connectivity.logging, "info", logs)
     monkeypatch.setattr(
-        test_connectivity.httpx, "Client", Mock(return_value=nullcontext(graph))
+        test_connectivity.httpx2, "Client", Mock(return_value=nullcontext(graph))
     )
 
     callback = "https://example.test/oauth/callback"
@@ -175,10 +175,10 @@ def test_fresh_connectivity_uses_provider_authorization_url(monkeypatch):
     soar.set_message.assert_called_once_with("Test connectivity passed")
 
     graph.get.reset_mock()
-    graph.get.return_value = httpx.Response(
+    graph.get.return_value = httpx2.Response(
         200,
         json={"value": [{"id": "fixture-team", "displayName": "QA Team"}]},
-        request=httpx.Request("GET", "https://graph.microsoft.com/beta/groups"),
+        request=httpx2.Request("GET", "https://graph.microsoft.com/beta/groups"),
     )
     teams = list_teams(Mock(), soar, asset)
     assert [(team.id, team.displayName) for team in teams] == [
