@@ -1034,7 +1034,7 @@ class MicrosoftTeamConnector(BaseConnector):
         time_out = False
 
         # wait-time while request is being granted
-        for i in range(0, 35):
+        for _i in range(0, 35):
             if os.path.isfile(auth_status_file_path):
                 time_out = True
                 os.unlink(auth_status_file_path)
