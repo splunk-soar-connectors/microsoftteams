@@ -20,7 +20,9 @@ MSTEAMS_AUTHORIZE_URL = (
     "/{tenant_id}/oauth2/v2.0/authorize?client_id={client_id}&redirect_uri={redirect_uri}"
     "&response_type={response_type}&state={state}&scope={scope}"
 )
-MSTEAMS_ADMIN_CONSENT_URL = "/{tenant_id}/adminconsent?client_id={client_id}&redirect_uri={redirect_uri}&state={state}"
+MSTEAMS_ADMIN_CONSENT_URL = (
+    "/{tenant_id}/adminconsent?client_id={client_id}&redirect_uri={redirect_uri}&state={state}"
+)
 MSTEAMS_MSGRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0"
 MSTEAMS_MSGRAPH_BETA_API_BASE_URL = "https://graph.microsoft.com/beta"
 MSTEAMS_MSGRAPH_SELF_ENDPOINT = "/me"
@@ -33,7 +35,9 @@ MSTEAMS_MSGRAPH_LIST_CHATS_ENDPOINT = "/me/chats"
 MSTEAMS_MSGRAPH_LIST_ME_ENDPOINT = "/me"
 MSTEAMS_MSGRAPH_LIST_USER_CHATS_ENDPOINT = "/users/{user_id}/chats"
 MSTEAMS_MSGRAPH_SEND_DIRECT_MSG_ENDPOINT = "/chats/{chat_id}/messages"
-MSTEAMS_MSGRAPH_GET_CHANNEL_MSG_ENDPOINT = "/teams/{group_id}/channels/{channel_id}/messages/{message_id}"
+MSTEAMS_MSGRAPH_GET_CHANNEL_MSG_ENDPOINT = (
+    "/teams/{group_id}/channels/{channel_id}/messages/{message_id}"
+)
 MSTEAMS_MSGRAPH_GET_CHAT_MSG_ENDPOINT = "/chats/{chat_id}/messages/{message_id}"
 MSTEAMS_MSGRAPH_CALENDER_EVENT_ENDPOINT = "/me/calendar/events"
 MSTEAMS_MSGRAPH_ONLINE_MEETING_ENDPOINT = "/me/onlineMeetings"
@@ -41,7 +45,9 @@ MSTEAMS_TC_FILE = "oauth_task.out"
 MSTEAMS_TC_STATUS_SLEEP = 3
 MSTEAMS_AUTHORIZE_WAIT_TIME = 15
 MSTEAMS_TOKEN_NOT_AVAILABLE_MSG = "Token not available. Please run test connectivity first."
-MSTEAMS_BASE_URL_NOT_FOUND_MSG = "Phantom Base URL not found in System Settings. Please specify this value in System Settings."
+MSTEAMS_BASE_URL_NOT_FOUND_MSG = (
+    "Phantom Base URL not found in System Settings. Please specify this value in System Settings."
+)
 MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG = "Test connectivity failed"
 MSTEAMS_TEST_CONNECTIVITY_PASSED_MSG = "Test connectivity passed"
 MSTEAMS_ADMIN_CONSENT_MSG = "Please hit the mentioned URL in another tab of browser to authorize the user and provide the admin consent: "
@@ -69,7 +75,9 @@ MSTEAMS_STATE_FILE_CORRUPT_ERROR = (
     "Resetting the state file with the default format. Please test the connectivity."
 )
 
-MSTEAMS_GET_RESPONSE_WAIT_TIME_INVALID = "{} Invalid wait time provided. Must be one of [1, 5, 10]. Default is 1 minute."
+MSTEAMS_GET_RESPONSE_WAIT_TIME_INVALID = (
+    "{} Invalid wait time provided. Must be one of [1, 5, 10]. Default is 1 minute."
+)
 MSTEAMS_GET_RESPONSE_WAIT_TIME_LIST = [1, 5, 10]
 MSTEAMS_JSON_GROUP_ID = "group_id"
 MSTEAMS_JSON_CHANNEL_ID = "channel_id"
@@ -109,4 +117,6 @@ MSTEAMS_ENCRYPTION_ERROR = "Error occurred while encrypting the state file"
 MSTEAMS_DECRYPTION_ERROR = "Error occurred while decrypting the state file"
 
 # Constants relating to '_get_error_message_from_exception'
-ERROR_MSG_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
+ERROR_MSG_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
+)

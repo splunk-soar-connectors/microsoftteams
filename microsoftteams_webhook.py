@@ -20,7 +20,13 @@ from typing import Union
 from zipfile import ZipFile
 
 import phantom.app as phantom
-from botbuilder.core import ActivityHandler, Bot, BotFrameworkAdapterSettings, CardFactory, TurnContext
+from botbuilder.core import (
+    ActivityHandler,
+    Bot,
+    BotFrameworkAdapterSettings,
+    CardFactory,
+    TurnContext,
+)
 from botbuilder.core.streaming import BotFrameworkHttpAdapterBase
 from botbuilder.schema import Activity, Attachment
 from phantom.app import ActionResult
@@ -40,7 +46,9 @@ class SOARWebhookAdapter(BotFrameworkHttpAdapterBase):
         self._AUTH_HEADER_NAME = "Authorization"
         self._CHANNEL_ID_HEADER_NAME = "ChannelId"
 
-    async def process(self, method: str, path: str, headers: dict[str, str], body: str, bot: Bot) -> dict:
+    async def process(
+        self, method: str, path: str, headers: dict[str, str], body: str, bot: Bot
+    ) -> dict:
         body_dict = json.loads(body)
         activity = Activity.deserialize(body_dict)
         auth_header = headers["Authorization"] if "Authorization" in headers else ""
@@ -98,7 +106,9 @@ def create_question_card(question: str, choices: list[str]) -> Attachment:
     )
 
 
-def create_completed_question_card(question: str, choices: list[str], answer: str, answerer: str) -> Attachment:
+def create_completed_question_card(
+    question: str, choices: list[str], answer: str, answerer: str
+) -> Attachment:
     if choices:
         choice_bullets = []
         for choice in choices:
@@ -154,15 +164,24 @@ class SOARBot(ActivityHandler):
         if message_value := turn_context.activity.value:
             if choice := message_value.get("choice"):
                 original_activity_id = turn_context.activity.reply_to_id
-                if not isinstance(original_activity_id, str) or not SUSPEND_ID_PATTERN.fullmatch(original_activity_id):
+                if not isinstance(original_activity_id, str) or not SUSPEND_ID_PATTERN.fullmatch(
+                    original_activity_id
+                ):
                     raise ValueError("Invalid suspended-run identifier")
 
                 app_run = self.soar_rest_client.get_related_connector_run(original_activity_id)
-                if not (isinstance(intermediate_results := app_run.get("result_data"), list) and intermediate_results):
-                    raise ValueError(f"Could not find connector run for message {original_activity_id}")
+                if not (
+                    isinstance(intermediate_results := app_run.get("result_data"), list)
+                    and intermediate_results
+                ):
+                    raise ValueError(
+                        f"Could not find connector run for message {original_activity_id}"
+                    )
 
                 if not (isinstance(first_result := intermediate_results[0], dict)):
-                    raise ValueError(f"Could not get intermediate connector run results for message {original_activity_id}")
+                    raise ValueError(
+                        f"Could not get intermediate connector run results for message {original_activity_id}"
+                    )
 
                 param = first_result.get("parameter", {})
                 connector_result = ConnectorResult.from_dict(first_result)
@@ -174,13 +193,24 @@ class SOARBot(ActivityHandler):
                 if choices_split and choice not in choices_split:
                     raise ValueError("Submitted answer is not one of the offered choices")
 
-                expected_conversation_id = (first_result.get("summary") or {}).get("expected_conversation_id")
-                actual_conversation_id = getattr(getattr(turn_context.activity, "conversation", None), "id", None)
-                if not expected_conversation_id or actual_conversation_id != expected_conversation_id:
-                    raise ValueError("Answer was submitted from a different Microsoft Teams conversation")
+                expected_conversation_id = (first_result.get("summary") or {}).get(
+                    "expected_conversation_id"
+                )
+                actual_conversation_id = getattr(
+                    getattr(turn_context.activity, "conversation", None), "id", None
+                )
+                if (
+                    not expected_conversation_id
+                    or actual_conversation_id != expected_conversation_id
+                ):
+                    raise ValueError(
+                        "Answer was submitted from a different Microsoft Teams conversation"
+                    )
 
                 responder = turn_context.activity.from_property
-                answerer = getattr(responder, "aad_object_id", None) or getattr(responder, "id", None)
+                answerer = getattr(responder, "aad_object_id", None) or getattr(
+                    responder, "id", None
+                )
                 if not answerer:
                     raise ValueError("Microsoft Teams responder identity is unavailable")
 
@@ -189,10 +219,16 @@ class SOARBot(ActivityHandler):
                 result.add_data({"answer": choice, "answered_by": answerer})
                 connector_result.add_item(result)
                 connector_result.postprocess_action_results()
-                self.soar_rest_client.finish_related_connector_run(original_activity_id, result=connector_result.get_dict())
+                self.soar_rest_client.finish_related_connector_run(
+                    original_activity_id, result=connector_result.get_dict()
+                )
 
-                answer_card = create_completed_question_card(message, choices_split, choice, answerer)
-                replacement_activity = Activity(type="message", id=original_activity_id, attachments=[answer_card])
+                answer_card = create_completed_question_card(
+                    message, choices_split, choice, answerer
+                )
+                replacement_activity = Activity(
+                    type="message", id=original_activity_id, attachments=[answer_card]
+                )
                 await turn_context.update_activity(replacement_activity)
 
 
@@ -242,7 +278,13 @@ QueryParameters = dict[str, Union[str, list[str]]]
 
 
 def handle_webhook(
-    method: str, headers: dict[str, str], path_parts: list[str], query: QueryParameters, body: str, asset: dict, soar_rest_client
+    method: str,
+    headers: dict[str, str],
+    path_parts: list[str],
+    query: QueryParameters,
+    body: str,
+    asset: dict,
+    soar_rest_client,
 ):
     if path_parts == ["app_package"]:
         return {
@@ -262,7 +304,9 @@ def handle_webhook(
         }
 
     bot = SOARBot(soar_rest_client)
-    adapter = SOARWebhookAdapter(BotFrameworkAdapterSettings(asset.get("client_id"), app_password=asset.get("client_secret")))
+    adapter = SOARWebhookAdapter(
+        BotFrameworkAdapterSettings(asset.get("client_id"), app_password=asset.get("client_secret"))
+    )
     response_awaitable = adapter.process(method, path_parts, headers, body, bot)
 
     return asyncio.run(response_awaitable)
