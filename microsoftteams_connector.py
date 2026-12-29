@@ -49,7 +49,6 @@ from phantom.utils import get_list_from_string
 from microsoftteams_consts import *
 from microsoftteams_webhook import create_question_card
 
-
 try:
     import urllib.parse as urllib
 except ImportError:
@@ -1826,7 +1825,7 @@ class MicrosoftTeamConnector(BaseConnector):
         action = self.get_action_identifier()
         action_execution_status = phantom.APP_SUCCESS
 
-        if action in action_mapping.keys():
+        if action in action_mapping:
             action_function = action_mapping[action]
             action_execution_status = action_function(param)
 

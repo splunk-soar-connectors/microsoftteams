@@ -35,7 +35,6 @@ from phantom.utils import get_list_from_string
 
 from microsoftteams_consts import MSTEAMS_JSON_CHOICES, MSTEAMS_JSON_MSG
 
-
 SUSPEND_ID_PATTERN = re.compile(r"^[A-Za-z0-9:_-]+$")
 
 

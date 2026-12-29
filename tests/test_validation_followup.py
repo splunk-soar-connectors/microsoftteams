@@ -16,7 +16,6 @@ import unittest
 import urllib.parse
 from pathlib import Path
 
-
 CONNECTOR = Path(__file__).resolve().parents[1] / "microsoftteams_connector.py"
 
 
