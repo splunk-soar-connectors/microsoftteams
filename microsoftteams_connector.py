@@ -46,7 +46,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 from phantom.utils import get_list_from_string
 
-from microsoftteams_consts import *
+import microsoftteams_consts as consts
 from microsoftteams_webhook import create_question_card
 
 try:
@@ -107,7 +107,7 @@ def _get_error_message_from_exception(e, app_connector):
     """
 
     error_code = None
-    error_message = ERROR_MSG_UNAVAILABLE
+    error_message = consts.ERROR_MSG_UNAVAILABLE
 
     app_connector.error_print("Error occurred.", e)
 
@@ -288,10 +288,10 @@ def _handle_login_response(request):
     state["code"] = code
     try:
         state["code"] = MicrosoftTeamConnector().encrypt_state(code, "code")
-        state[MSTEAMS_STATE_IS_ENCRYPTED] = True
+        state[consts.MSTEAMS_STATE_IS_ENCRYPTED] = True
     except Exception as e:
         return HttpResponse(
-            f"{MSTEAMS_ENCRYPTION_ERROR}: {e!s}", content_type="text/plain", status=400
+            f"{consts.MSTEAMS_ENCRYPTION_ERROR}: {e!s}", content_type="text/plain", status=400
         )
     _save_app_state(state, asset_id, None)
 
@@ -333,7 +333,7 @@ def _handle_rest_request(request, path_parts):
         asset_id = oauth_state.split(":", 1)[0]
         if return_val.status_code < 400 and asset_id and asset_id.isalnum():
             app_dir = os.path.dirname(os.path.abspath(__file__))
-            auth_status_file_path = f"{app_dir}/{asset_id}_{MSTEAMS_TC_FILE}"
+            auth_status_file_path = f"{app_dir}/{asset_id}_{consts.MSTEAMS_TC_FILE}"
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
             if not os.path.dirname(real_auth_status_file_path) == app_dir:
                 return HttpResponse(
@@ -389,7 +389,7 @@ class MicrosoftTeamConnector(BaseConnector):
         :param encrypt_var: Variable needs to be encrypted
         :return: encrypted variable
         """
-        self.debug_print(MSTEAMS_ENCRYPT_TOKEN.format(token_name))  # nosemgrep
+        self.debug_print(consts.MSTEAMS_ENCRYPT_TOKEN.format(token_name))  # nosemgrep
         return encryption_helper.encrypt(encrypt_var, self.asset_id)
 
     def decrypt_state(self, decrypt_var, token_name):
@@ -397,7 +397,7 @@ class MicrosoftTeamConnector(BaseConnector):
         :param decrypt_var: Variable needs to be decrypted
         :return: decrypted variable
         """
-        self.debug_print(MSTEAMS_DECRYPT_TOKEN.format(token_name))  # nosemgrep
+        self.debug_print(consts.MSTEAMS_DECRYPT_TOKEN.format(token_name))  # nosemgrep
         return encryption_helper.decrypt(decrypt_var, self.asset_id)
 
     def _process_empty_response(self, response, action_result):
@@ -549,10 +549,10 @@ class MicrosoftTeamConnector(BaseConnector):
         # In pagination, URL of next page contains complete URL
         # So no need to modify them
 
-        if endpoint.startswith(MSTEAMS_MSGRAPH_TEAMS_ENDPOINT):
-            endpoint = f"{MSTEAMS_MSGRAPH_BETA_API_BASE_URL}{endpoint}"
-        elif not endpoint.startswith(MSTEAMS_MSGRAPH_API_BASE_URL):
-            endpoint = f"{MSTEAMS_MSGRAPH_API_BASE_URL}{endpoint}"
+        if endpoint.startswith(consts.MSTEAMS_MSGRAPH_TEAMS_ENDPOINT):
+            endpoint = f"{consts.MSTEAMS_MSGRAPH_BETA_API_BASE_URL}{endpoint}"
+        elif not endpoint.startswith(consts.MSTEAMS_MSGRAPH_API_BASE_URL):
+            endpoint = f"{consts.MSTEAMS_MSGRAPH_API_BASE_URL}{endpoint}"
 
         if headers is None:
             headers = {}
@@ -563,11 +563,11 @@ class MicrosoftTeamConnector(BaseConnector):
             "client_id": self._client_id,
             "scope": self._scope,
             "client_secret": self._client_secret,
-            "grant_type": MSTEAMS_REFRESH_TOKEN_STRING,
+            "grant_type": consts.MSTEAMS_REFRESH_TOKEN_STRING,
             "refresh_token": self._refresh_token,
         }
 
-        expires_at = self._state.get(MSTEAMS_TOKEN_STRING, {}).get("expires_at")
+        expires_at = self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get("expires_at")
         try:
             if isinstance(expires_at, bool):
                 raise ValueError
@@ -581,7 +581,7 @@ class MicrosoftTeamConnector(BaseConnector):
             if not self._refresh_token:
                 # If none of the access_token and refresh_token is available
                 return action_result.set_status(
-                    phantom.APP_ERROR, status_message=MSTEAMS_TOKEN_NOT_AVAILABLE_MSG
+                    phantom.APP_ERROR, status_message=consts.MSTEAMS_TOKEN_NOT_AVAILABLE_MSG
                 ), None
 
             # If refresh_token is available and access_token is not available, generate new access_token
@@ -609,7 +609,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         if phantom.is_fail(status):
             if self._graph_token_rejected:
-                self.debug_print(MSTEAMS_TOKEN_EXPIRED_MSG)
+                self.debug_print(consts.MSTEAMS_TOKEN_EXPIRED_MSG)
                 token_data["refresh_token"] = self._refresh_token
                 status = self._generate_new_access_token(
                     action_result=action_result, data=token_data
@@ -639,21 +639,21 @@ class MicrosoftTeamConnector(BaseConnector):
     def _get_oauth_config_hash(self):
         config = self.get_config()
         oauth_config = {
-            MSTEAMS_CONFIG_TENANT_ID: config.get(MSTEAMS_CONFIG_TENANT_ID),
-            MSTEAMS_CONFIG_CLIENT_ID: config.get(MSTEAMS_CONFIG_CLIENT_ID),
-            MSTEAMS_CONFIG_CLIENT_SECRET: config.get(MSTEAMS_CONFIG_CLIENT_SECRET),
-            MSTEAMS_CONFIG_SCOPE: config.get(MSTEAMS_CONFIG_SCOPE),
+            consts.MSTEAMS_CONFIG_TENANT_ID: config.get(consts.MSTEAMS_CONFIG_TENANT_ID),
+            consts.MSTEAMS_CONFIG_CLIENT_ID: config.get(consts.MSTEAMS_CONFIG_CLIENT_ID),
+            consts.MSTEAMS_CONFIG_CLIENT_SECRET: config.get(consts.MSTEAMS_CONFIG_CLIENT_SECRET),
+            consts.MSTEAMS_CONFIG_SCOPE: config.get(consts.MSTEAMS_CONFIG_SCOPE),
         }
         return hashlib.sha256(json.dumps(oauth_config, sort_keys=True).encode("utf-8")).hexdigest()
 
     def _is_oauth_config_changed(self):
-        stored_oauth_config_hash = self._state.get(MSTEAMS_OAUTH_CONFIG_HASH)
+        stored_oauth_config_hash = self._state.get(consts.MSTEAMS_OAUTH_CONFIG_HASH)
         return bool(
             stored_oauth_config_hash and stored_oauth_config_hash != self._get_oauth_config_hash()
         )
 
     def _save_oauth_config_hash(self):
-        self._state[MSTEAMS_OAUTH_CONFIG_HASH] = self._get_oauth_config_hash()
+        self._state[consts.MSTEAMS_OAUTH_CONFIG_HASH] = self._get_oauth_config_hash()
         self.save_state(self._state)
         _save_app_state(self._state, self.get_asset_id(), self)
 
@@ -696,7 +696,7 @@ class MicrosoftTeamConnector(BaseConnector):
                 headers=headers,
                 verify=verify,
                 params=params,
-                timeout=MSTEAMS_DEFAULT_TIMEOUT,
+                timeout=consts.MSTEAMS_DEFAULT_TIMEOUT,
             )
         except Exception as e:
             error_text = _get_error_message_from_exception(e, self)
@@ -717,7 +717,7 @@ class MicrosoftTeamConnector(BaseConnector):
         """
 
         asset_id = self.get_asset_id()
-        rest_endpoint = MSTEAMS_PHANTOM_ASSET_INFO_URL.format(asset_id=asset_id)
+        rest_endpoint = consts.MSTEAMS_PHANTOM_ASSET_INFO_URL.format(asset_id=asset_id)
         url = "{}{}".format(self.get_phantom_base_url() + "rest", rest_endpoint)
         status, resp_json = self._make_rest_call(
             action_result=action_result, endpoint=url, verify=False
@@ -740,7 +740,9 @@ class MicrosoftTeamConnector(BaseConnector):
         :return: status phantom.APP_ERROR/phantom.APP_SUCCESS(along with appropriate message),
         base url of phantom
         """
-        url = "{}{}".format(self.get_phantom_base_url() + "rest", MSTEAMS_PHANTOM_SYS_INFO_URL)
+        url = "{}{}".format(
+            self.get_phantom_base_url() + "rest", consts.MSTEAMS_PHANTOM_SYS_INFO_URL
+        )
         status, resp_json = self._make_rest_call(
             action_result=action_result, endpoint=url, verify=False
         )
@@ -749,7 +751,9 @@ class MicrosoftTeamConnector(BaseConnector):
 
         phantom_base_url = resp_json.get("base_url")
         if not phantom_base_url:
-            return action_result.set_status(phantom.APP_ERROR, MSTEAMS_BASE_URL_NOT_FOUND_MSG), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.MSTEAMS_BASE_URL_NOT_FOUND_MSG
+            ), None
 
         phantom_base_url = phantom_base_url.strip("/")
 
@@ -789,9 +793,7 @@ class MicrosoftTeamConnector(BaseConnector):
         :return: status phantom.APP_ERROR/phantom.APP_SUCCESS
         """
 
-        req_url = (
-            f"{MSTEAMS_LOGIN_BASE_URL}{MSTEAMS_SERVER_TOKEN_URL.format(tenant_id=self._tenant)}"
-        )
+        req_url = f"{consts.MSTEAMS_LOGIN_BASE_URL}{consts.MSTEAMS_SERVER_TOKEN_URL.format(tenant_id=self._tenant)}"
 
         started_at = time.time()
         status, resp_json = self._make_rest_call(
@@ -813,42 +815,42 @@ class MicrosoftTeamConnector(BaseConnector):
         except (TypeError, ValueError, OverflowError):
             pass
 
-        if not resp_json.get(MSTEAMS_ACCESS_TOKEN_STRING):
+        if not resp_json.get(consts.MSTEAMS_ACCESS_TOKEN_STRING):
             return action_result.set_status(
                 phantom.APP_ERROR, "Token response did not include an access token"
             )
 
-        if not resp_json.get(MSTEAMS_REFRESH_TOKEN_STRING) and self._refresh_token:
-            resp_json[MSTEAMS_REFRESH_TOKEN_STRING] = self._refresh_token
+        if not resp_json.get(consts.MSTEAMS_REFRESH_TOKEN_STRING) and self._refresh_token:
+            resp_json[consts.MSTEAMS_REFRESH_TOKEN_STRING] = self._refresh_token
 
-        self._access_token = resp_json[MSTEAMS_ACCESS_TOKEN_STRING]
-        self._refresh_token = resp_json[MSTEAMS_REFRESH_TOKEN_STRING]
+        self._access_token = resp_json[consts.MSTEAMS_ACCESS_TOKEN_STRING]
+        self._refresh_token = resp_json[consts.MSTEAMS_REFRESH_TOKEN_STRING]
 
         try:
             encrypted_access_token = self.encrypt_state(
-                resp_json[MSTEAMS_ACCESS_TOKEN_STRING], "access"
+                resp_json[consts.MSTEAMS_ACCESS_TOKEN_STRING], "access"
             )
         except Exception as e:
             self.debug_print(
-                f"{MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                f"{consts.MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
             )
-            return action_result.set_status(phantom.APP_ERROR, MSTEAMS_ENCRYPTION_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.MSTEAMS_ENCRYPTION_ERROR)
 
         try:
             encrypted_refresh_token = self.encrypt_state(
-                resp_json[MSTEAMS_REFRESH_TOKEN_STRING], "refresh"
+                resp_json[consts.MSTEAMS_REFRESH_TOKEN_STRING], "refresh"
             )
         except Exception as e:
             self.debug_print(
-                f"{MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                f"{consts.MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
             )
-            return action_result.set_status(phantom.APP_ERROR, MSTEAMS_ENCRYPTION_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.MSTEAMS_ENCRYPTION_ERROR)
 
-        resp_json[MSTEAMS_ACCESS_TOKEN_STRING] = encrypted_access_token
-        resp_json[MSTEAMS_REFRESH_TOKEN_STRING] = encrypted_refresh_token
+        resp_json[consts.MSTEAMS_ACCESS_TOKEN_STRING] = encrypted_access_token
+        resp_json[consts.MSTEAMS_REFRESH_TOKEN_STRING] = encrypted_refresh_token
 
-        self._state[MSTEAMS_TOKEN_STRING] = resp_json
-        self._state[MSTEAMS_STATE_IS_ENCRYPTED] = True
+        self._state[consts.MSTEAMS_TOKEN_STRING] = resp_json
+        self._state[consts.MSTEAMS_STATE_IS_ENCRYPTED] = True
         self.save_state(self._state)
         _save_app_state(self._state, self.get_asset_id(), self)
 
@@ -862,9 +864,14 @@ class MicrosoftTeamConnector(BaseConnector):
 
         try:
             if self._access_token != self.decrypt_state(
-                self._state.get(MSTEAMS_TOKEN_STRING, {}).get(MSTEAMS_ACCESS_TOKEN_STRING), "access"
+                self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+                    consts.MSTEAMS_ACCESS_TOKEN_STRING
+                ),
+                "access",
             ) or self._refresh_token != self.decrypt_state(
-                self._state.get(MSTEAMS_TOKEN_STRING, {}).get(MSTEAMS_REFRESH_TOKEN_STRING),
+                self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+                    consts.MSTEAMS_REFRESH_TOKEN_STRING
+                ),
                 "refresh",
             ):
                 message = "Error occurred while saving the newly generated access or "
@@ -875,12 +882,12 @@ class MicrosoftTeamConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_ERROR, message)
         except Exception as e:
             self.debug_print(
-                f"{MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                f"{consts.MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
             )
-            return action_result.set_status(phantom.APP_ERROR, MSTEAMS_DECRYPTION_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.MSTEAMS_DECRYPTION_ERROR)
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, status_message=MSTEAMS_TOKEN_GENERATED_MSG
+            phantom.APP_SUCCESS, status_message=consts.MSTEAMS_TOKEN_GENERATED_MSG
         )
 
     def _handle_test_connectivity(self, param):
@@ -891,7 +898,7 @@ class MicrosoftTeamConnector(BaseConnector):
         """
         app_state = {}
         action_result = self.add_action_result(ActionResult(dict(param)))
-        self.save_progress(MSTEAMS_MAKING_CONNECTION_MSG)
+        self.save_progress(consts.MSTEAMS_MAKING_CONNECTION_MSG)
 
         if self._access_token or self._refresh_token:
             if self._is_oauth_config_changed():
@@ -899,14 +906,14 @@ class MicrosoftTeamConnector(BaseConnector):
                     "Asset OAuth configuration changed from last test connectivity run. Starting user authorization flow."
                 )
             else:
-                self.save_progress(MSTEAMS_CURRENT_USER_INFO_MSG)
+                self.save_progress(consts.MSTEAMS_CURRENT_USER_INFO_MSG)
                 status, _ = self._update_request(
-                    action_result=action_result, endpoint=MSTEAMS_MSGRAPH_SELF_ENDPOINT
+                    action_result=action_result, endpoint=consts.MSTEAMS_MSGRAPH_SELF_ENDPOINT
                 )
                 if not phantom.is_fail(status):
                     self._save_oauth_config_hash()
-                    self.save_progress(MSTEAMS_GOT_CURRENT_USER_INFO_MSG)
-                    self.save_progress(MSTEAMS_TEST_CONNECTIVITY_PASSED_MSG)
+                    self.save_progress(consts.MSTEAMS_GOT_CURRENT_USER_INFO_MSG)
+                    self.save_progress(consts.MSTEAMS_TEST_CONNECTIVITY_PASSED_MSG)
                     return action_result.set_status(phantom.APP_SUCCESS)
 
                 self.save_progress(
@@ -917,17 +924,17 @@ class MicrosoftTeamConnector(BaseConnector):
         ret_val, app_rest_url = self._get_app_rest_url(action_result)
         if phantom.is_fail(ret_val):
             self.save_progress(
-                MSTEAMS_REST_URL_NOT_AVAILABLE_MSG.format(error=action_result.get_message())
+                consts.MSTEAMS_REST_URL_NOT_AVAILABLE_MSG.format(error=action_result.get_message())
             )
             return action_result.set_status(
-                phantom.APP_ERROR, status_message=MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG
+                phantom.APP_ERROR, status_message=consts.MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG
             )
 
         # Append /result to create redirect_uri
         redirect_uri = f"{app_rest_url}/result"
         app_state["redirect_uri"] = redirect_uri
 
-        self.save_progress(MSTEAMS_OAUTH_URL_MSG)
+        self.save_progress(consts.MSTEAMS_OAUTH_URL_MSG)
         self.save_progress(redirect_uri)
 
         # Authorization URL used to make request for getting code which is used to generate access token
@@ -936,7 +943,7 @@ class MicrosoftTeamConnector(BaseConnector):
         flow_nonce = secrets.token_hex(16)
         app_state["oauth_state_nonce"] = flow_nonce
         oauth_state = f"{self.get_asset_id()}:{flow_nonce}"
-        authorization_url = MSTEAMS_AUTHORIZE_URL.format(
+        authorization_url = consts.MSTEAMS_AUTHORIZE_URL.format(
             tenant_id=self._tenant,
             client_id=self._client_id,
             redirect_uri=redirect_uri,
@@ -944,7 +951,7 @@ class MicrosoftTeamConnector(BaseConnector):
             response_type="code",
             scope=self._scope,
         )
-        authorization_url = f"{MSTEAMS_LOGIN_BASE_URL}{authorization_url}"
+        authorization_url = f"{consts.MSTEAMS_LOGIN_BASE_URL}{authorization_url}"
 
         app_state["authorization_url"] = authorization_url
 
@@ -953,44 +960,44 @@ class MicrosoftTeamConnector(BaseConnector):
         url_for_authorize_request = f"{app_rest_url}/start_oauth?{start_query}"
         _save_app_state(app_state, self.get_asset_id(), self)
 
-        self.save_progress(MSTEAMS_AUTHORIZE_USER_MSG)
+        self.save_progress(consts.MSTEAMS_AUTHORIZE_USER_MSG)
         self.save_progress(url_for_authorize_request)  # nosemgrep
-        self.save_progress(MSTEAMS_AUTHORIZE_TROUBLESHOOT_MSG)
-        self.save_progress(MSTEAMS_AUTHORIZE_WAIT_MSG)
+        self.save_progress(consts.MSTEAMS_AUTHORIZE_TROUBLESHOOT_MSG)
+        self.save_progress(consts.MSTEAMS_AUTHORIZE_WAIT_MSG)
 
-        time.sleep(MSTEAMS_AUTHORIZE_WAIT_TIME)
+        time.sleep(consts.MSTEAMS_AUTHORIZE_WAIT_TIME)
 
         # Wait for some while user login to Microsoft
         status = self._wait(action_result=action_result)
 
         if phantom.is_fail(status):
-            self.save_progress(MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
+            self.save_progress(consts.MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
             return action_result.get_status()
 
         # Empty message to override last message of waiting
         self.send_progress("")
-        self.save_progress(MSTEAMS_CODE_RECEIVED_MSG)
+        self.save_progress(consts.MSTEAMS_CODE_RECEIVED_MSG)
         self._state = _load_app_state(self.get_asset_id(), self)
 
         # if code is not available in the state file
         if not self._state or not self._state.get("code"):
             return action_result.set_status(
-                phantom.APP_ERROR, status_message=MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG
+                phantom.APP_ERROR, status_message=consts.MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG
             )
 
-        if self._state.get(MSTEAMS_STATE_IS_ENCRYPTED):
+        if self._state.get(consts.MSTEAMS_STATE_IS_ENCRYPTED):
             try:
                 current_code = self.decrypt_state(self._state["code"], "code")
             except Exception as e:
                 self.debug_print(
-                    f"{MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                    f"{consts.MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
                 )
-                return action_result.set_status(phantom.APP_ERROR, MSTEAMS_DECRYPTION_ERROR)
+                return action_result.set_status(phantom.APP_ERROR, consts.MSTEAMS_DECRYPTION_ERROR)
         else:
             current_code = self._state["code"]
         self.save_state(self._state)
         _save_app_state(self._state, self.get_asset_id(), self)
-        self.save_progress(MSTEAMS_GENERATING_ACCESS_TOKEN_MSG)
+        self.save_progress(consts.MSTEAMS_GENERATING_ACCESS_TOKEN_MSG)
 
         data = {
             "client_id": self._client_id,
@@ -1004,21 +1011,21 @@ class MicrosoftTeamConnector(BaseConnector):
         ret_val = self._generate_new_access_token(action_result=action_result, data=data)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
+            self.save_progress(consts.MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
             return action_result.get_status()
 
-        self.save_progress(MSTEAMS_CURRENT_USER_INFO_MSG)
+        self.save_progress(consts.MSTEAMS_CURRENT_USER_INFO_MSG)
 
-        url = f"{MSTEAMS_MSGRAPH_API_BASE_URL}{MSTEAMS_MSGRAPH_SELF_ENDPOINT}"
+        url = f"{consts.MSTEAMS_MSGRAPH_API_BASE_URL}{consts.MSTEAMS_MSGRAPH_SELF_ENDPOINT}"
         status, _response = self._update_request(action_result=action_result, endpoint=url)
 
         if phantom.is_fail(status):
-            self.save_progress(MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
+            self.save_progress(consts.MSTEAMS_TEST_CONNECTIVITY_FAILED_MSG)
             return action_result.get_status()
 
         self._save_oauth_config_hash()
-        self.save_progress(MSTEAMS_GOT_CURRENT_USER_INFO_MSG)
-        self.save_progress(MSTEAMS_TEST_CONNECTIVITY_PASSED_MSG)
+        self.save_progress(consts.MSTEAMS_GOT_CURRENT_USER_INFO_MSG)
+        self.save_progress(consts.MSTEAMS_TEST_CONNECTIVITY_PASSED_MSG)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _wait(self, action_result):
@@ -1030,7 +1037,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         app_dir = os.path.dirname(os.path.abspath(__file__))
         # file to check whether the request has been granted or not
-        auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{MSTEAMS_TC_FILE}"
+        auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{consts.MSTEAMS_TC_FILE}"
         time_out = False
 
         # wait-time while request is being granted
@@ -1039,7 +1046,7 @@ class MicrosoftTeamConnector(BaseConnector):
                 time_out = True
                 os.unlink(auth_status_file_path)
                 break
-            time.sleep(MSTEAMS_TC_STATUS_SLEEP)
+            time.sleep(consts.MSTEAMS_TC_STATUS_SLEEP)
 
         if not time_out:
             return action_result.set_status(
@@ -1072,13 +1079,13 @@ class MicrosoftTeamConnector(BaseConnector):
         flow_nonce = secrets.token_hex(16)
         self._state["admin_consent_state_nonce"] = flow_nonce
         oauth_state = f"{self.get_asset_id()}:{flow_nonce}"
-        admin_consent_url = MSTEAMS_ADMIN_CONSENT_URL.format(
+        admin_consent_url = consts.MSTEAMS_ADMIN_CONSENT_URL.format(
             tenant_id=self._tenant,
             client_id=self._client_id,
             redirect_uri=redirect_uri,
             state=urllib.quote(oauth_state),
         )
-        admin_consent_url = f"{MSTEAMS_LOGIN_BASE_URL}{admin_consent_url}"
+        admin_consent_url = f"{consts.MSTEAMS_LOGIN_BASE_URL}{admin_consent_url}"
         self._state["admin_consent_url"] = admin_consent_url
 
         consent_query = urllib.urlencode(
@@ -1090,10 +1097,10 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress("Waiting to receive the admin consent")
         self.debug_print("Waiting to receive the admin consent")
 
-        self.save_progress(f"{MSTEAMS_ADMIN_CONSENT_MSG}{url_to_show}")
-        self.debug_print(f"{MSTEAMS_ADMIN_CONSENT_MSG}{url_to_show}")
+        self.save_progress(f"{consts.MSTEAMS_ADMIN_CONSENT_MSG}{url_to_show}")
+        self.debug_print(f"{consts.MSTEAMS_ADMIN_CONSENT_MSG}{url_to_show}")
 
-        time.sleep(MSTEAMS_AUTHORIZE_WAIT_TIME)
+        time.sleep(consts.MSTEAMS_AUTHORIZE_WAIT_TIME)
 
         # Wait till authorization is given or timeout occurred
         status = self._wait(action_result=action_result)
@@ -1104,11 +1111,11 @@ class MicrosoftTeamConnector(BaseConnector):
 
         if not self._state or not self._state.get("admin_consent"):
             return action_result.set_status(
-                phantom.APP_ERROR, status_message=MSTEAMS_ADMIN_CONSENT_FAILED_MSG
+                phantom.APP_ERROR, status_message=consts.MSTEAMS_ADMIN_CONSENT_FAILED_MSG
             )
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, status_message=MSTEAMS_ADMIN_CONSENT_PASSED_MSG
+            phantom.APP_SUCCESS, status_message=consts.MSTEAMS_ADMIN_CONSENT_PASSED_MSG
         )
 
     def _handle_list_users(self, param):
@@ -1122,7 +1129,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        endpoint = MSTEAMS_MSGRAPH_LIST_USERS_ENDPOINT
+        endpoint = consts.MSTEAMS_MSGRAPH_LIST_USERS_ENDPOINT
 
         status, users = self._get_paginated_values(endpoint, action_result)
         if phantom.is_fail(status):
@@ -1140,7 +1147,7 @@ class MicrosoftTeamConnector(BaseConnector):
         values = []
         seen_endpoints = set()
 
-        for _ in range(MSTEAMS_MAX_PAGINATION_PAGES):
+        for _ in range(consts.MSTEAMS_MAX_PAGINATION_PAGES):
             if endpoint in seen_endpoints:
                 return action_result.set_status(
                     phantom.APP_ERROR, "Microsoft Graph returned a non-progressing nextLink"
@@ -1152,7 +1159,7 @@ class MicrosoftTeamConnector(BaseConnector):
                 return status, None
 
             values.extend(response.get("value", []))
-            endpoint = response.get(MSTEAMS_NEXT_LINK_STRING)
+            endpoint = response.get(consts.MSTEAMS_NEXT_LINK_STRING)
             if not endpoint:
                 return phantom.APP_SUCCESS, values
 
@@ -1170,7 +1177,7 @@ class MicrosoftTeamConnector(BaseConnector):
         :return: status (success/failed)
         """
 
-        endpoint = MSTEAMS_MSGRAPH_LIST_CHANNELS_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_LIST_CHANNELS_ENDPOINT.format(
             group_id=_encode_graph_path_segment(group_id)
         )
         status, channels = self._get_paginated_values(endpoint, action_result)
@@ -1181,7 +1188,7 @@ class MicrosoftTeamConnector(BaseConnector):
         if channel_id not in channel_list:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                status_message=MSTEAMS_INVALID_CHANNEL_MSG.format(
+                status_message=consts.MSTEAMS_INVALID_CHANNEL_MSG.format(
                     channel_id=channel_id, group_id=group_id
                 ),
             )
@@ -1198,9 +1205,9 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        group_id = param[MSTEAMS_JSON_GROUP_ID]
-        channel_id = param[MSTEAMS_JSON_CHANNEL_ID]
-        message = param[MSTEAMS_JSON_MSG]
+        group_id = param[consts.MSTEAMS_JSON_GROUP_ID]
+        channel_id = param[consts.MSTEAMS_JSON_CHANNEL_ID]
+        message = param[consts.MSTEAMS_JSON_MSG]
 
         status = self._verify_parameters(
             group_id=group_id, channel_id=channel_id, action_result=action_result
@@ -1212,7 +1219,7 @@ class MicrosoftTeamConnector(BaseConnector):
                 error_message = error_message.replace("teamId", "'group_id'")
             return action_result.set_status(phantom.APP_ERROR, error_message)
 
-        endpoint = MSTEAMS_MSGRAPH_SEND_CHANNEL_MSG_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_SEND_CHANNEL_MSG_ENDPOINT.format(
             group_id=_encode_graph_path_segment(group_id),
             channel_id=_encode_graph_path_segment(channel_id),
         )
@@ -1244,11 +1251,11 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        group_id = param.get(MSTEAMS_JSON_GROUP_ID)
-        channel_id = param.get(MSTEAMS_JSON_CHANNEL_ID)
-        user_id = param.get(MSTEAMS_JSON_USER_ID)
-        message = param[MSTEAMS_JSON_MSG]
-        choices = param.get(MSTEAMS_JSON_CHOICES, "")
+        group_id = param.get(consts.MSTEAMS_JSON_GROUP_ID)
+        channel_id = param.get(consts.MSTEAMS_JSON_CHANNEL_ID)
+        user_id = param.get(consts.MSTEAMS_JSON_USER_ID)
+        message = param[consts.MSTEAMS_JSON_MSG]
+        choices = param.get(consts.MSTEAMS_JSON_CHOICES, "")
 
         choices_split = get_list_from_string(choices)
 
@@ -1316,9 +1323,9 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        group_id = param[MSTEAMS_JSON_GROUP_ID]
+        group_id = param[consts.MSTEAMS_JSON_GROUP_ID]
 
-        endpoint = MSTEAMS_MSGRAPH_LIST_CHANNELS_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_LIST_CHANNELS_ENDPOINT.format(
             group_id=_encode_graph_path_segment(group_id)
         )
 
@@ -1346,7 +1353,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        endpoint = MSTEAMS_MSGRAPH_GROUPS_ENDPOINT
+        endpoint = consts.MSTEAMS_MSGRAPH_GROUPS_ENDPOINT
 
         status, groups = self._get_paginated_values(endpoint, action_result)
         if phantom.is_fail(status):
@@ -1369,7 +1376,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        endpoint = MSTEAMS_MSGRAPH_TEAMS_ENDPOINT
+        endpoint = consts.MSTEAMS_MSGRAPH_TEAMS_ENDPOINT
 
         status, teams = self._get_paginated_values(endpoint, action_result)
         if phantom.is_fail(status):
@@ -1393,19 +1400,19 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        use_calendar = param.get(MSTEAMS_JSON_CALENDAR, False)
-        subject = param.get(MSTEAMS_JSON_SUBJECT)
+        use_calendar = param.get(consts.MSTEAMS_JSON_CALENDAR, False)
+        subject = param.get(consts.MSTEAMS_JSON_SUBJECT)
         data = {}
         if subject:
             data.update({"subject": subject})
         if not use_calendar:
-            endpoint = MSTEAMS_MSGRAPH_ONLINE_MEETING_ENDPOINT
+            endpoint = consts.MSTEAMS_MSGRAPH_ONLINE_MEETING_ENDPOINT
         else:
-            endpoint = MSTEAMS_MSGRAPH_CALENDER_EVENT_ENDPOINT
-            description = param.get(MSTEAMS_JSON_DESCRIPTION)
-            start_time = param.get(MSTEAMS_JSON_START_TIME)
-            end_time = param.get(MSTEAMS_JSON_END_TIME)
-            attendees = param.get(MSTEAMS_JSON_ATTENDEES)
+            endpoint = consts.MSTEAMS_MSGRAPH_CALENDER_EVENT_ENDPOINT
+            description = param.get(consts.MSTEAMS_JSON_DESCRIPTION)
+            start_time = param.get(consts.MSTEAMS_JSON_START_TIME)
+            end_time = param.get(consts.MSTEAMS_JSON_END_TIME)
+            attendees = param.get(consts.MSTEAMS_JSON_ATTENDEES)
             attendees_list = []
             if attendees:
                 attendees = [value.strip() for value in attendees.split(",")]
@@ -1446,9 +1453,9 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        group_id = param[MSTEAMS_JSON_GROUP_ID]
-        channel_id = param[MSTEAMS_JSON_CHANNEL_ID]
-        message_id = param[MSTEAMS_JSON_MSG_ID]
+        group_id = param[consts.MSTEAMS_JSON_GROUP_ID]
+        channel_id = param[consts.MSTEAMS_JSON_CHANNEL_ID]
+        message_id = param[consts.MSTEAMS_JSON_MSG_ID]
 
         status = self._verify_parameters(
             group_id=group_id, channel_id=channel_id, action_result=action_result
@@ -1460,7 +1467,7 @@ class MicrosoftTeamConnector(BaseConnector):
                 error_message = error_message.replace("teamId", "'group_id'")
             return action_result.set_status(phantom.APP_ERROR, error_message)
 
-        endpoint = MSTEAMS_MSGRAPH_GET_CHANNEL_MSG_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_GET_CHANNEL_MSG_ENDPOINT.format(
             group_id=_encode_graph_path_segment(group_id),
             channel_id=_encode_graph_path_segment(channel_id),
             message_id=_encode_graph_path_segment(message_id),
@@ -1493,10 +1500,10 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        chat_id = param[MSTEAMS_JSON_CHAT_ID]
-        message_id = param[MSTEAMS_JSON_MSG_ID]
+        chat_id = param[consts.MSTEAMS_JSON_CHAT_ID]
+        message_id = param[consts.MSTEAMS_JSON_MSG_ID]
 
-        endpoint = MSTEAMS_MSGRAPH_GET_CHAT_MSG_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_GET_CHAT_MSG_ENDPOINT.format(
             chat_id=_encode_graph_path_segment(chat_id),
             message_id=_encode_graph_path_segment(message_id),
         )
@@ -1525,10 +1532,10 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        chat_id = param[MSTEAMS_JSON_CHAT_ID]
-        message_id = param[MSTEAMS_JSON_MSG_ID]
+        chat_id = param[consts.MSTEAMS_JSON_CHAT_ID]
+        message_id = param[consts.MSTEAMS_JSON_MSG_ID]
 
-        endpoint = MSTEAMS_MSGRAPH_SEND_DIRECT_MSG_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_SEND_DIRECT_MSG_ENDPOINT.format(
             chat_id=_encode_graph_path_segment(chat_id)
         )
 
@@ -1574,9 +1581,9 @@ class MicrosoftTeamConnector(BaseConnector):
             if message_id in message_list:
                 break
 
-            if response.get(MSTEAMS_NEXT_LINK_STRING):
-                next_endpoint = response.get(MSTEAMS_NEXT_LINK_STRING)
-                if page_count >= MSTEAMS_MAX_PAGINATION_PAGES:
+            if response.get(consts.MSTEAMS_NEXT_LINK_STRING):
+                next_endpoint = response.get(consts.MSTEAMS_NEXT_LINK_STRING)
+                if page_count >= consts.MSTEAMS_MAX_PAGINATION_PAGES:
                     return action_result.set_status(
                         phantom.APP_ERROR, "Microsoft Graph pagination exceeded the 1000-page limit"
                     )
@@ -1625,13 +1632,13 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        user_filter = param.get(MSTEAMS_JSON_USER_FILTER)
-        chat_type_filter = param.get(MSTEAMS_JSON_CHAT_TYPE_FILTER)
+        user_filter = param.get(consts.MSTEAMS_JSON_USER_FILTER)
+        chat_type_filter = param.get(consts.MSTEAMS_JSON_CHAT_TYPE_FILTER)
 
-        if chat_type_filter and chat_type_filter not in MSTEAMS_VALID_CHAT_TYPES:
+        if chat_type_filter and chat_type_filter not in consts.MSTEAMS_VALID_CHAT_TYPES:
             return action_result.set_status(phantom.APP_ERROR, "Invalid chat type filter")
 
-        endpoint = MSTEAMS_MSGRAPH_LIST_CHATS_ENDPOINT
+        endpoint = consts.MSTEAMS_MSGRAPH_LIST_CHATS_ENDPOINT
 
         status, chats = self._get_paginated_values(endpoint, action_result)
         if phantom.is_fail(status):
@@ -1668,7 +1675,7 @@ class MicrosoftTeamConnector(BaseConnector):
         :param message: Message to be sent
         :return: status success/failure
         """
-        endpoint = MSTEAMS_MSGRAPH_SEND_DIRECT_MSG_ENDPOINT.format(
+        endpoint = consts.MSTEAMS_MSGRAPH_SEND_DIRECT_MSG_ENDPOINT.format(
             chat_id=_encode_graph_path_segment(chat_id)
         )
 
@@ -1694,9 +1701,9 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        chat_id = param[MSTEAMS_JSON_CHAT_ID]
+        chat_id = param[consts.MSTEAMS_JSON_CHAT_ID]
 
-        message = param[MSTEAMS_JSON_MSG]
+        message = param[consts.MSTEAMS_JSON_MSG]
 
         status, response = self._send_chat_message(action_result, chat_id, message)
 
@@ -1719,12 +1726,12 @@ class MicrosoftTeamConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        user_id = param[MSTEAMS_JSON_USER_ID]
-        message = param[MSTEAMS_JSON_MSG]
+        user_id = param[consts.MSTEAMS_JSON_USER_ID]
+        message = param[consts.MSTEAMS_JSON_MSG]
 
         # Get our ID
         status, me_response = self._update_request(
-            endpoint=MSTEAMS_MSGRAPH_LIST_ME_ENDPOINT, action_result=action_result
+            endpoint=consts.MSTEAMS_MSGRAPH_LIST_ME_ENDPOINT, action_result=action_result
         )
 
         if phantom.is_fail(status):
@@ -1738,7 +1745,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         # Get chats and find our 1:1 with user
         status, response = self._update_request(
-            endpoint=MSTEAMS_MSGRAPH_LIST_CHATS_ENDPOINT, action_result=action_result
+            endpoint=consts.MSTEAMS_MSGRAPH_LIST_CHATS_ENDPOINT, action_result=action_result
         )
 
         if phantom.is_fail(status):
@@ -1843,7 +1850,7 @@ class MicrosoftTeamConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, MSTEAMS_STATE_FILE_CORRUPT_ERROR)
+            return self.set_status(phantom.APP_ERROR, consts.MSTEAMS_STATE_FILE_CORRUPT_ERROR)
 
         # Fetching the Python major version
         try:
@@ -1857,35 +1864,35 @@ class MicrosoftTeamConnector(BaseConnector):
         # get the asset config
         config = self.get_config()
 
-        self._tenant = config[MSTEAMS_CONFIG_TENANT_ID]
-        self._client_id = config[MSTEAMS_CONFIG_CLIENT_ID]
-        self._client_secret = config[MSTEAMS_CONFIG_CLIENT_SECRET]
-        self._access_token = self._state.get(MSTEAMS_TOKEN_STRING, {}).get(
-            MSTEAMS_ACCESS_TOKEN_STRING
+        self._tenant = config[consts.MSTEAMS_CONFIG_TENANT_ID]
+        self._client_id = config[consts.MSTEAMS_CONFIG_CLIENT_ID]
+        self._client_secret = config[consts.MSTEAMS_CONFIG_CLIENT_SECRET]
+        self._access_token = self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+            consts.MSTEAMS_ACCESS_TOKEN_STRING
         )
-        self._refresh_token = self._state.get(MSTEAMS_TOKEN_STRING, {}).get(
-            MSTEAMS_REFRESH_TOKEN_STRING
+        self._refresh_token = self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+            consts.MSTEAMS_REFRESH_TOKEN_STRING
         )
-        self._scope = config[MSTEAMS_CONFIG_SCOPE]
-        if self._state.get(MSTEAMS_STATE_IS_ENCRYPTED):
+        self._scope = config[consts.MSTEAMS_CONFIG_SCOPE]
+        if self._state.get(consts.MSTEAMS_STATE_IS_ENCRYPTED):
             try:
                 if self._access_token:
                     self._access_token = self.decrypt_state(self._access_token, "access")
             except Exception as e:
                 self.debug_print(
-                    f"{MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                    f"{consts.MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
                 )
-                return self.set_status(phantom.APP_ERROR, MSTEAMS_DECRYPTION_ERROR)
+                return self.set_status(phantom.APP_ERROR, consts.MSTEAMS_DECRYPTION_ERROR)
 
             try:
                 if self._refresh_token:
                     self._refresh_token = self.decrypt_state(self._refresh_token, "refresh")
             except Exception as e:
                 self.debug_print(
-                    f"{MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                    f"{consts.MSTEAMS_DECRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
                 )
-                return self.set_status(phantom.APP_ERROR, MSTEAMS_DECRYPTION_ERROR)
-        self._timezone = config.get(MSTEAMS_CONFIG_TIMEZONE)
+                return self.set_status(phantom.APP_ERROR, consts.MSTEAMS_DECRYPTION_ERROR)
+        self._timezone = config.get(consts.MSTEAMS_CONFIG_TIMEZONE)
         return phantom.APP_SUCCESS
 
     def finalize(self):
@@ -1897,27 +1904,31 @@ class MicrosoftTeamConnector(BaseConnector):
         :return: status (success/failure)
         """
         try:
-            if self._state.get(MSTEAMS_TOKEN_STRING, {}).get(MSTEAMS_ACCESS_TOKEN_STRING):
-                self._state[MSTEAMS_TOKEN_STRING][MSTEAMS_ACCESS_TOKEN_STRING] = self.encrypt_state(
-                    self._access_token, "access"
+            if self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+                consts.MSTEAMS_ACCESS_TOKEN_STRING
+            ):
+                self._state[consts.MSTEAMS_TOKEN_STRING][consts.MSTEAMS_ACCESS_TOKEN_STRING] = (
+                    self.encrypt_state(self._access_token, "access")
                 )
         except Exception as e:
             self.debug_print(
-                f"{MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                f"{consts.MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
             )
-            return self.set_status(phantom.APP_ERROR, MSTEAMS_ENCRYPTION_ERROR)
+            return self.set_status(phantom.APP_ERROR, consts.MSTEAMS_ENCRYPTION_ERROR)
 
         try:
-            if self._state.get(MSTEAMS_TOKEN_STRING, {}).get(MSTEAMS_REFRESH_TOKEN_STRING):
-                self._state[MSTEAMS_TOKEN_STRING][MSTEAMS_REFRESH_TOKEN_STRING] = (
+            if self._state.get(consts.MSTEAMS_TOKEN_STRING, {}).get(
+                consts.MSTEAMS_REFRESH_TOKEN_STRING
+            ):
+                self._state[consts.MSTEAMS_TOKEN_STRING][consts.MSTEAMS_REFRESH_TOKEN_STRING] = (
                     self.encrypt_state(self._refresh_token, "refresh")
                 )
         except Exception as e:
             self.debug_print(
-                f"{MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
+                f"{consts.MSTEAMS_ENCRYPTION_ERROR}: {_get_error_message_from_exception(e, self)}"
             )
-            return self.set_status(phantom.APP_ERROR, MSTEAMS_ENCRYPTION_ERROR)
-        self._state[MSTEAMS_STATE_IS_ENCRYPTED] = True
+            return self.set_status(phantom.APP_ERROR, consts.MSTEAMS_ENCRYPTION_ERROR)
+        self._state[consts.MSTEAMS_STATE_IS_ENCRYPTED] = True
         # Save the state, this data is saved across actions and app upgrades
         self.save_state(self._state)
         _save_app_state(self._state, self.get_asset_id(), self)
@@ -1959,7 +1970,7 @@ if __name__ == "__main__":
             r = requests.get(
                 BaseConnector._get_phantom_base_url() + "login",
                 verify=verify,
-                timeout=MSTEAMS_DEFAULT_TIMEOUT,
+                timeout=consts.MSTEAMS_DEFAULT_TIMEOUT,
             )
             csrftoken = r.cookies["csrftoken"]
 
@@ -1978,7 +1989,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=MSTEAMS_DEFAULT_TIMEOUT,
+                timeout=consts.MSTEAMS_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
