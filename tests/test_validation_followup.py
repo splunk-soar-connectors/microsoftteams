@@ -59,7 +59,7 @@ class ValidationFollowupTests(unittest.TestCase):
                 helper(value)
 
     def test_path_helper_preserves_opaque_identifiers(self):
-        self.assertEqual(_load_path_helper()("message/channel"), "message%2Fchannel")
+        assert (_load_path_helper()("message/channel")) == ("message%2Fchannel")
 
     def test_oauth_start_requires_the_pending_flow_nonce(self):
         source = _function_source("_handle_login_redirect")
