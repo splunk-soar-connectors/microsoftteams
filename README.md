@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.2.0 <br>
 Product Vendor: Microsoft <br>
 Product Name: Teams <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app integrates with Microsoft Teams to support various generic and investigative actions
 
