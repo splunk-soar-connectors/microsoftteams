@@ -1253,7 +1253,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         group_id = param.get(consts.MSTEAMS_JSON_GROUP_ID)
         channel_id = param.get(consts.MSTEAMS_JSON_CHANNEL_ID)
-        user_id = param.get(consts.MSTEAMS_JSON_USER_ID)
+        _user_id = param.get(consts.MSTEAMS_JSON_USER_ID)
         message = param[consts.MSTEAMS_JSON_MSG]
         choices = param.get(consts.MSTEAMS_JSON_CHOICES, "")
 
